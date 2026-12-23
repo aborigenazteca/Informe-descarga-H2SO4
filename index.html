@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Informe Descarga H2SO4 · Puerto</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --navy: #0f273b;
+      --blue: #2b6ea1;
+      --red: #c93629;
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --border: #dce3ec;
+      --text: #1c2938;
+      --muted: #607080;
+      --ok: #1b8a5a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 78px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    #headerLogo {
+      height: 28px;
+      max-width: 96px;
+      object-fit: contain;
+      background: #fff;
+      padding: 2px 5px;
+      border-radius: 5px;
+      display: none;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #b7cbe0;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      letter-spacing: .4px;
+      flex-shrink: 0;
+    }
+    .badge.prelim { background: #fef3c7; color: #92400e; }
+    .badge.final { background: #d1fae5; color: #065f46; }
+
+    main { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(15,39,59,0.05);
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(43,110,161,0.14);
+    }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-danger { background: #fee2e2; color: var(--red); }
+    .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+
+    .logo-preview {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      text-align: center;
+      background: #fafbfd;
+    }
+    .logo-preview img { max-height: 54px; max-width: 100%; object-fit: contain; }
+    .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+    .placeholder {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--muted);
+    }
+    .placeholder strong { display: block; color: var(--navy); font-size: 15px; margin-bottom: 6px; }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 64px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 30;
+    }
+    .nav-btn {
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .nav-btn span.ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--blue); border-top: 3px solid var(--red); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <img id="headerLogo" alt="Logo" />
+      <div>
+        <div class="brand-title" id="hdrBuque">Nueva Operación H₂SO₄</div>
+        <div class="brand-sub" id="hdrMeta">Sin guardar · Modo Offline</div>
+      </div>
+    </div>
+    <span id="hdrBadge" class="badge prelim">PRELIMINAR</span>
+  </header>
+
+  <main>
+    <!-- TAB 1: GENERAL / CABECERA -->
+    <section id="tab-general" class="tab-panel active">
+      <div class="card">
+        <h2>1. Datos de la Operación</h2>
+        <div class="grid">
+          <div>
+            <label>N.º de Operación</label>
+            <input id="opNumero" placeholder="Ej. 126-26" />
+          </div>
+          <div>
+            <label>Estado del Informe</label>
+            <select id="estadoInforme">
+              <option value="PRELIMINAR">PRELIMINAR</option>
+              <option value="FINAL">FINAL / LIQUIDADO</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>Nombre de la Embarcación y Viaje</label>
+            <input id="buque" placeholder="Ej. MT HUEMUL V.117" />
+          </div>
+          <div>
+            <label>Tipo de Operación</label>
+            <select id="tipoOperacion">
+              <option value="IMPORTACION">Importación</option>
+              <option value="CABOTAJE">Cabotaje</option>
+            </select>
+          </div>
+          <div>
+            <label>Contrato / Proveedor</label>
+            <select id="contrato">
+              <option value="GLENCORE">GLENCORE ($30,000/d)</option>
+              <option value="SPCC">SPCC ($20,000/d)</option>
+              <option value="OTRO">Otro</option>
+            </select>
+          </div>
+          <div>
+            <label>N.º Manifiesto (APN)</label>
+            <input id="manifiesto" placeholder="Ej. 127-2026-556 o cabotaje" />
+          </div>
+          <div>
+            <label>Puerto de Origen</label>
+            <input id="puertoOrigen" list="puertosList" placeholder="Ej. ILO - PERU" />
+            <datalist id="puertosList">
+              <option value="ILO - PERU"></option>
+              <option value="SAN ANTONIO - CHILE"></option>
+              <option value="HUELVA - ESPAÑA"></option>
+              <option value="AVILES - ESPAÑA"></option>
+            </datalist>
+          </div>
+          <div>
+            <label>Fecha del Informe</label>
+            <input type="date" id="fechaInforme" />
+          </div>
+          <div>
+            <label>Ratio Contrato (TN/H)</label>
+            <input type="number" id="ratioContrato" value="345" step="1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Responsables y Destinatarios</h2>
+        <div class="grid">
+          <div class="full">
+            <label>Supervisor(es) de Descarga (DE:)</label>
+            <input id="supervisores" placeholder="Ej. Yofre Díaz Guarderas / Juan Carlos Huamán" />
+          </div>
+          <div class="full">
+            <label>Destinatarios (A:)</label>
+            <textarea id="destinatarios" rows="2">Francisco Paolillo Tapia (Superintendente de Operaciones Puerto)
+Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="guardarDatos(true)">💾 Guardar avance</button>
+          <button class="btn btn-outline" onclick="cargarEjemplo()">📋 Cargar ejemplo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TIEMPOS (PASO 2) -->
+    <section id="tab-tiempos" class="tab-panel">
+      <div class="card placeholder">
+        <strong>⏱️ Bitácora de Hitos y Tiempos</strong>
+        Aquí agregaremos en el <b>Paso 2</b>: NOR, LP, POB, Amarre, Desamarre, Pre/Post-operativas, pruebas de estanqueidad dinámicas y paradas por clima/espera.
+      </div>
+    </section>
+
+    <!-- TAB 3: TANQUES (PASO 2) -->
+    <section id="tab-tanques" class="tab-panel">
+      <div class="card placeholder">
+        <strong>🛢️ Tanques y Conciliación (BV)</strong>
+        Aquí agregaremos en el <b>Paso 2</b>: Tanques 502/503/504, colectores, desgasificador, BL vs. Terminal y KPIs de flujo automáticos.
+      </div>
+    </section>
+
+    <!-- TAB 4: CAMPO (PASO 3) -->
+    <section id="tab-campo" class="tab-panel">
+      <div class="card placeholder">
+        <strong>🦺 SSOMA, Boyas (F20), SAP y Fotos</strong>
+        Aquí agregaremos en el <b>Paso 3</b>: checklist digital de boyas/ganchos con alerta > 52 mm, eventos PSV/RDP, ajuste SAP y carga de fotos con sello.
+      </div>
+    </section>
+
+    <!-- TAB 5: AJUSTES / PDF -->
+    <section id="tab-ajustes" class="tab-panel">
+      <div class="card">
+        <h2>Logo del Informe (Portada y PDF)</h2>
+        <label>Subir imagen PNG o JPG (se guarda en tu celular)</label>
+        <input type="file" id="logoInput" accept="image/*" />
+        <div class="logo-preview" id="logoPreviewBox">
+          <span class="hint">Aún no has cargado un logo.</span>
+        </div>
+        <p class="hint">Sube el logo una sola vez aquí; quedará guardado localmente y se usará automáticamente en la cabecera y en el PDF estilizado.</p>
+      </div>
+
+      <div class="card">
+        <h2>Preferencias de Cálculo</h2>
+        <div class="grid">
+          <div class="full">
+            <label>Base por defecto para KPIs (Flujo y Ratio)</label>
+            <select id="kpiBase">
+              <option value="TERMINAL">Recibido Terminal (Estándar)</option>
+              <option value="BL">Tonelaje BL (Bureau Veritas)</option>
+            </select>
+          </div>
+          <div class="full">
+            <label>Escala Encuesta de Satisfacción</label>
+            <select id="escalaEncuesta">
+              <option value="7">Sobre 7 (Meta 7.0)</option>
+              <option value="5">Sobre 5 (Meta 4.5)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Respaldo Local</h2>
+        <div class="btn-row">
+          <button class="btn btn-outline" onclick="exportarJSON()">⬇️ Exportar JSON</button>
+          <button class="btn btn-danger" onclick="limpiarDatos()">🗑️ Nueva Op.</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">Guardado</div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="openTab('general', this)">
+      <span class="ico">🚢</span><span>General</span>
+    </button>
+    <button class="nav-btn" onclick="openTab('tiempos', this)">
+      <span class="ico">⏱️</span><span>Tiempos</span>
+    </button>
+    <button class="nav-btn" onclick="openTab('tanques', this)">
+      <span class="ico">🛢️</span><span>Tanques</span>
+    </button>
+    <button class="nav-btn" onclick="openTab('campo', this)">
+      <span class="ico">📸</span><span>Campo</span>
+    </button>
+    <button class="nav-btn" onclick="openTab('ajustes', this)">
+      <span class="ico">⚙️</span><span>Ajustes</span>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'h2so4_op_actual_v1';
+    const SETTINGS_KEY = 'h2so4_settings_v1';
+
+    // Inicializar SDK de Telegram si se abre dentro de Telegram
+    if (window.Telegram && window.Telegram.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#0f273b');
+    }
+
+    const campos = [
+      'opNumero','estadoInforme','buque','tipoOperacion','contrato',
+      'manifiesto','puertoOrigen','fechaInforme','ratioContrato',
+      'supervisores','destinatarios'
+    ];
+    const ajustesCampos = ['kpiBase','escalaEncuesta'];
+
+    function openTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    function actualizarCabecera() {
+      const buque = document.getElementById('buque').value.trim() || 'Nueva Operación H₂SO₄';
+      const op = document.getElementById('opNumero').value.trim();
+      const tipo = document.getElementById('tipoOperacion').value;
+      const estado = document.getElementById('estadoInforme').value;
+
+      document.getElementById('hdrBuque').textContent = op ? `Op. ${op} · ${buque}` : buque;
+      document.getElementById('hdrMeta').textContent = `${tipo} · Guardado local automático`;
+
+      const badge = document.getElementById('hdrBadge');
+      badge.textContent = estado;
+      badge.className = 'badge ' + (estado === 'FINAL' ? 'final' : 'prelim');
+    }
+
+    function guardarDatos(notificar = false) {
+      const data = {};
+      campos.forEach(id => data[id] = document.getElementById(id).value);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      ajustesCampos.forEach(id => settings[id] = document.getElementById(id).value);
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+
+      actualizarCabecera();
+      if (notificar) showToast('✅ Avance guardado en el dispositivo');
+    }
+
+    function cargarDatos() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      campos.forEach(id => {
+        if (saved[id] !== undefined) document.getElementById(id).value = saved[id];
+      });
+      if (!saved.fechaInforme) {
+        document.getElementById('fechaInforme').value = new Date().toISOString().slice(0, 10);
+      }
+
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      ajustesCampos.forEach(id => {
+        if (settings[id] !== undefined) document.getElementById(id).value = settings[id];
+      });
+      if (settings.logoDataUrl) aplicarLogo(settings.logoDataUrl);
+
+      actualizarCabecera();
+    }
+
+    function aplicarLogo(dataUrl) {
+      const hdr = document.getElementById('headerLogo');
+      hdr.src = dataUrl;
+      hdr.style.display = 'block';
+      document.getElementById('logoPreviewBox').innerHTML = `<img src="${dataUrl}" alt="Logo cargado" />`;
+    }
+
+    document.getElementById('logoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Redimensionar para no saturar localStorage
+          const maxW = 480;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const optimized = canvas.toDataURL('image/png');
+
+          const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+          settings.logoDataUrl = optimized;
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+          aplicarLogo(optimized);
+          showToast('🖼️ Logo guardado correctamente');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Sincronizar contrato y manifiesto al cambiar tipo de operación
+    document.getElementById('tipoOperacion').addEventListener('change', (e) => {
+      if (e.target.value === 'CABOTAJE') {
+        document.getElementById('contrato').value = 'SPCC';
+        if (!document.getElementById('manifiesto').value) document.getElementById('manifiesto').value = 'cabotaje';
+        if (!document.getElementById('puertoOrigen').value) document.getElementById('puertoOrigen').value = 'ILO - PERU';
+      } else {
+        document.getElementById('contrato').value = 'GLENCORE';
+      }
+      guardarDatos(false);
+    });
+
+    [...campos, ...ajustesCampos].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => guardarDatos(false));
+      document.getElementById(id).addEventListener('change', () => guardarDatos(false));
+    });
+
+    function cargarEjemplo() {
+      document.getElementById('opNumero').value = '126-26';
+      document.getElementById('estadoInforme').value = 'FINAL';
+      document.getElementById('buque').value = 'MT HUEMUL V.117';
+      document.getElementById('tipoOperacion').value = 'IMPORTACION';
+      document.getElementById('contrato').value = 'GLENCORE';
+      document.getElementById('manifiesto').value = '127-2026-556';
+      document.getElementById('puertoOrigen').value = 'SAN ANTONIO - CHILE';
+      document.getElementById('fechaInforme').value = '2026-12-08';
+      document.getElementById('ratioContrato').value = '345';
+      document.getElementById('supervisores').value = 'Yofre Díaz Guarderas';
+      guardarDatos(true);
+    }
+
+    function exportarJSON() {
+      const data = localStorage.getItem(STORAGE_KEY) || '{}';
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `op_${(document.getElementById('opNumero').value || 'borrador')}.json`;
+      a.click();
+    }
+
+    function limpiarDatos() {
+      if (!confirm('¿Limpiar los campos para iniciar una nueva operación? (El logo se mantiene)')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      campos.forEach(id => {
+        if (id !== 'destinatarios' && id !== 'ratioContrato') document.getElementById(id).value = '';
+      });
+      document.getElementById('estadoInforme').value = 'PRELIMINAR';
+      document.getElementById('fechaInforme').value = new Date().toISOString().slice(0, 10);
+      guardarDatos(true);
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
