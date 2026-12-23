@@ -1,5 +1,5 @@
 /* =========================================================================
-   cloud-sync.js · Conexión con Google Sheets, Google Drive y Bot Telegram
+   cloud-sync.js · Cierre Unificado (Sheets + Drive + Fotos + PDF a Telegram)
    ========================================================================= */
 
 (function initCloudSync() {
@@ -41,7 +41,6 @@
     async function postGas(bodyObj) {
         const url = getGasUrl();
         if (!validarUrlGas(url)) return null;
-        // text/plain evita el preflight CORS (OPTIONS) que Google Apps Script no soporta
         const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -82,11 +81,15 @@
 
             const start = Date.now();
             const timer = setInterval(() => {
+                const elapsed = Date.now() - start;
                 const ready = window._lastPdfBlob && window._lastPdfBlob !== prevBlob && (!btn || !btn.disabled);
                 if (ready) {
                     clearInterval(timer);
                     resolve({ blob: window._lastPdfBlob, name: window._lastPdfName || 'Informe_H2SO4.pdf' });
-                } else if (Date.now() - start > 30000) {
+                } else if (elapsed > 400 && btn && !btn.disabled && window._lastPdfBlob === prevBlob) {
+                    clearInterval(timer);
+                    reject(new Error('No se pudo generar el PDF (verifica los datos o tu conexión).'));
+                } else if (elapsed > 35000) {
                     clearInterval(timer);
                     if (window._lastPdfBlob) {
                         resolve({ blob: window._lastPdfBlob, name: window._lastPdfName || 'Informe_H2SO4.pdf' });
@@ -118,7 +121,7 @@
         ].join('\n');
     }
 
-    /* ==================== ACCIONES CLOUD ==================== */
+    /* ==================== PRUEBA DE CONEXION ==================== */
     window.cloudProbarConexion = async function () {
         const urlInput = document.getElementById('gasUrlInput');
         const chatInput = document.getElementById('tgChatIdInput');
@@ -140,22 +143,38 @@
         }
     };
 
-    window.cloudGuardarOperacion = async function () {
-        const btn = document.getElementById('btnCloudSave');
+    /* ==================== BOTON UNIFICADO DE CIERRE TOTAL ==================== */
+    window.cloudCerrarYEnviarTodo = async function () {
+        const btn = document.getElementById('btnCloudAll');
         const out = document.getElementById('cloudResultBox');
         if (!validarUrlGas(getGasUrl())) return;
 
+        const payload = window.getReportPayload();
+        const errs = (payload.calc && payload.calc.warnings)
+            ? payload.calc.warnings.filter(w => w.lvl === 'err').length
+            : 0;
+
+        if (errs > 0) {
+            const seguir = confirm(`Hay ${errs} error(es) en rojo en la Pre-validación.\n¿Deseas guardar en Sheets/Drive y enviar el PDF a Telegram de todas formas?`);
+            if (!seguir) return;
+        }
+
         btn.disabled = true;
-        btn.textContent = '⏳ Guardando en Sheets y Drive...';
-        out.innerHTML = '';
+        out.innerHTML = `<div class="val-item warn">⏳ Paso 1 de 3: Generando las 6 gráficas y armando el PDF...</div>`;
 
         try {
-            const payload = window.getReportPayload();
-            // No enviamos logoDataUrl al respaldo JSON de Drive para mantenerlo liviano
+            // PASO 1: Generar el PDF actualizado con gráficas
+            btn.textContent = '⏳ 1/3 Generando PDF...';
+            const { blob, name } = await generarPdfEsperarBlob();
+
+            // PASO 2: Guardar operación en Google Sheets + subir fotos y respaldo JSON a Drive
+            btn.textContent = '⏳ 2/3 Guardando Sheets y fotos...';
+            out.innerHTML = `<div class="val-item warn">⏳ Paso 2 de 3: Registrando en Google Sheets y subiendo fotos a Drive...</div>`;
+
             const cleanSettings = Object.assign({}, payload.settings);
             delete cleanSettings.logoDataUrl;
 
-            const res = await postGas({
+            const saveRes = await postGas({
                 action: 'save_operation',
                 fields: payload.fields,
                 state: payload.state,
@@ -163,42 +182,16 @@
                 calc: payload.calc
             });
 
-            if (res && res.ok) {
-                out.innerHTML = `
-          <div class="val-item ok" style="flex-direction:column; gap:4px;">
-            <strong>✅ Operación respaldada en Sheets y Drive</strong>
-            <span>Fotos subidas: ${res.fotosGuardadas || 0}</span>
-            ${res.folderUrl ? `<a href="${escHtml(res.folderUrl)}" target="_blank" style="color:var(--blue);font-weight:700;">📁 Abrir carpeta del buque en Drive</a>` : ''}
-          </div>`;
-                showToast('☁️ Guardado en Google Sheets y Drive');
-            } else {
-                out.innerHTML = `<div class="val-item err">❌ Error al guardar: ${escHtml(res && res.error ? res.error : 'Sin respuesta')}</div>`;
+            if (!saveRes || !saveRes.ok) {
+                throw new Error('Falló el guardado en Sheets/Drive: ' + (saveRes && saveRes.error ? saveRes.error : 'Sin respuesta'));
             }
-        } catch (err) {
-            out.innerHTML = `<div class="val-item err">❌ ${escHtml(err.message)}</div>`;
-        } finally {
-            btn.disabled = false;
-            btn.textContent = '☁️ Guardar Operación y Fotos (Sheets + Drive)';
-        }
-    };
 
-    window.cloudEnviarPdfTelegram = async function () {
-        const btn = document.getElementById('btnCloudPdfTg');
-        const out = document.getElementById('cloudResultBox');
-        if (!validarUrlGas(getGasUrl())) return;
+            // PASO 3: Guardar el PDF en la carpeta de Drive, vincularlo en Sheets y enviarlo a Telegram
+            btn.textContent = '⏳ 3/3 Enviando PDF a Telegram...';
+            out.innerHTML = `<div class="val-item warn">⏳ Paso 3 de 3: Archivando PDF en Drive y enviándolo a tu chat de Telegram...</div>`;
 
-        btn.disabled = true;
-        btn.textContent = '⏳ 1/2 Generando PDF actualizado...';
-        out.innerHTML = '';
-
-        try {
-            const payload = window.getReportPayload();
-            const { blob, name } = await generarPdfEsperarBlob();
-
-            btn.textContent = '⏳ 2/2 Subiendo a Drive y enviando a Telegram...';
             const pdfBase64 = await blobToDataUrl(blob);
-
-            const res = await postGas({
+            const pdfRes = await postGas({
                 action: 'save_and_send_pdf',
                 fields: payload.fields,
                 fileName: name,
@@ -207,33 +200,37 @@
                 chatId: getTgChatId() || ''
             });
 
-            if (res && res.ok) {
-                const tgOk = res.telegram && res.telegram.sent;
-                const tgMsg = tgOk
-                    ? '📨 PDF enviado correctamente a tu chat de Telegram.'
-                    : `⚠️ PDF guardado en Drive, pero Telegram falló: ${escHtml((res.telegram && (res.telegram.reason || res.telegram.body)) || 'Revisa Token y Chat ID en Apps Script')}`;
-
-                out.innerHTML = `
-          <div class="val-item ${tgOk ? 'ok' : 'warn'}" style="flex-direction:column; gap:5px;">
-            <strong>${tgOk ? '✅ ¡PDF en Drive y en tu Telegram!' : '⚠️ Guardado en Drive (revisar Telegram)'}</strong>
-            <span>${tgMsg}</span>
-            <div style="display:flex; gap:12px; margin-top:2px;">
-              ${res.pdfUrl ? `<a href="${escHtml(res.pdfUrl)}" target="_blank" style="color:var(--blue);font-weight:700;">📄 Ver PDF en Drive</a>` : ''}
-              ${res.folderUrl ? `<a href="${escHtml(res.folderUrl)}" target="_blank" style="color:var(--navy);font-weight:700;">📁 Abrir carpeta</a>` : ''}
-            </div>
-          </div>`;
-                showToast(tgOk ? '📨 PDF enviado a tu Telegram' : '☁️ PDF guardado en Drive');
-            } else {
-                out.innerHTML = `<div class="val-item err">❌ Error en servidor: ${escHtml(res && res.error ? res.error : 'Sin respuesta')}</div>`;
+            if (!pdfRes || !pdfRes.ok) {
+                throw new Error('Sheets y fotos se guardaron, pero falló el envío del PDF: ' + (pdfRes && pdfRes.error ? pdfRes.error : 'Sin respuesta'));
             }
+
+            const tgOk = pdfRes.telegram && pdfRes.telegram.sent;
+            const tgMsg = tgOk
+                ? '📨 PDF enviado correctamente a tu chat de Telegram.'
+                : `⚠️ PDF guardado en Drive, pero Telegram respondió: ${escHtml((pdfRes.telegram && (pdfRes.telegram.reason || pdfRes.telegram.body)) || 'Revisa Token y Chat ID')}`;
+
+            out.innerHTML = `
+        <div class="val-item ${tgOk ? 'ok' : 'warn'}" style="flex-direction:column; gap:5px;">
+          <strong>${tgOk ? '✅ ¡Cierre completado con éxito!' : '⚠️ Guardado en nube (revisar Telegram)'}</strong>
+          <span>• Google Sheets actualizado y ${saveRes.fotosGuardadas || 0} foto(s) subida(s) a Drive.</span>
+          <span>• ${tgMsg}</span>
+          <div style="display:flex; gap:14px; margin-top:3px; flex-wrap:wrap;">
+            ${pdfRes.pdfUrl ? `<a href="${escHtml(pdfRes.pdfUrl)}" target="_blank" style="color:var(--blue);font-weight:700;">📄 Ver PDF en Drive</a>` : ''}
+            ${pdfRes.folderUrl ? `<a href="${escHtml(pdfRes.folderUrl)}" target="_blank" style="color:var(--navy);font-weight:700;">📁 Abrir carpeta del buque</a>` : ''}
+          </div>
+        </div>`;
+
+            showToast(tgOk ? '✅ Todo guardado y PDF enviado a Telegram' : '☁️ Guardado en Sheets y Drive');
         } catch (err) {
             out.innerHTML = `<div class="val-item err">❌ ${escHtml(err.message)}</div>`;
+            showToast('❌ Error en el cierre: revisa el detalle');
         } finally {
             btn.disabled = false;
-            btn.textContent = '📨 Guardar PDF en Drive y Enviar a Telegram';
+            btn.textContent = '🚀 Guardar Todo (Sheets + Fotos) y Enviar PDF a Telegram';
         }
     };
 
+    /* ==================== HISTORIAL EN LA NUBE ==================== */
     window.cloudCargarHistorial = async function () {
         const listEl = document.getElementById('cloudHistoryList');
         if (!validarUrlGas(getGasUrl())) return;
@@ -294,11 +291,11 @@
         }
     };
 
-    /* ==================== INYECCION DE TARJETAS EN LA UI ==================== */
+    /* ==================== INYECCION DE UI UNIFICADA ==================== */
     function injectCloudUI() {
         const s = getSettings();
 
-        // 1. Tarjeta de configuración en ⚙️ Ajustes
+        // 1. Configuración en ⚙️ Ajustes
         const tabAjustes = document.getElementById('tab-ajustes');
         if (tabAjustes && !document.getElementById('cloudSettingsCard')) {
             const card = document.createElement('div');
@@ -332,25 +329,35 @@
             });
         }
 
-        // 2. Tarjeta de Sync + Envío PDF a Telegram en 📊 Cierre/PDF -> 📄 PDF
+        // 2. Un solo botón principal en 📊 Cierre/PDF -> 📄 PDF (ubicado justo debajo del validador)
         const subPdf = document.getElementById('sub-pdf');
         if (subPdf && !document.getElementById('cloudActionsCard')) {
             const card = document.createElement('div');
             card.className = 'card';
             card.id = 'cloudActionsCard';
             card.innerHTML = `
-        <h2>☁️ Nube (Sheets + Drive) y Envío a Telegram</h2>
-        <p class="hint" style="margin-top:0; margin-bottom:10px;">Guarda el registro en Google Sheets, sube tus fotos a la carpeta del buque en Drive o envía el PDF directo a tu chat de Telegram.</p>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <button id="btnCloudSave" class="btn btn-primary" onclick="cloudGuardarOperacion()">☁️ Guardar Operación y Fotos (Sheets + Drive)</button>
-          <button id="btnCloudPdfTg" class="btn btn-navy" onclick="cloudEnviarPdfTelegram()">📨 Guardar PDF en Drive y Enviar a Telegram</button>
-        </div>
+        <h2>🚀 Cierre Final de Operación</h2>
+        <p class="hint" style="margin-top:0; margin-bottom:12px;">
+          En un solo paso: genera el PDF con gráficas, registra la operación en <b>Google Sheets</b>, sube tus fotos y el PDF a <b>Google Drive</b> y te envía el informe directo a tu chat de <b>Telegram</b>.
+        </p>
+        <button id="btnCloudAll" class="btn btn-navy" style="padding:14px;" onclick="cloudCerrarYEnviarTodo()">
+          🚀 Guardar Todo (Sheets + Fotos) y Enviar PDF a Telegram
+        </button>
         <div id="cloudResultBox" style="margin-top:10px;"></div>
       `;
-            subPdf.appendChild(card);
+            // Insertar arriba de la tarjeta local para que sea la acción principal
+            const cards = subPdf.querySelectorAll('.card');
+            if (cards.length >= 2) {
+                subPdf.insertBefore(card, cards[1]);
+                // Ajustar el título de la tarjeta local para dejarla como opción de borrador
+                const h2Local = cards[1].querySelector('h2');
+                if (h2Local) h2Local.textContent = 'Vista Rápida / Borrador Local (sin nube)';
+            } else {
+                subPdf.appendChild(card);
+            }
         }
 
-        // 3. Tarjeta de Historial en la nube en 🚢 General
+        // 3. Historial en la nube en 🚢 General
         const tabGen = document.getElementById('tab-general');
         if (tabGen && !document.getElementById('cloudHistoryCard')) {
             const card = document.createElement('div');
