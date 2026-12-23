@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Informe Descarga H2SO4 · Puerto</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"></script>
   <style>
     :root {
       --navy: #0f273b;
@@ -42,33 +45,35 @@
       z-index: 25;
       background: var(--navy);
       color: #fff;
-      padding: 12px 14px;
+      padding: 11px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       min-width: 0;
+      flex: 1;
     }
 
     #headerLogo {
-      height: 28px;
-      max-width: 96px;
+      height: 26px;
+      max-width: 88px;
       object-fit: contain;
       background: #fff;
       padding: 2px 5px;
       border-radius: 5px;
       display: none;
+      flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -76,17 +81,26 @@
     }
 
     .brand-sub {
-      font-size: 11px;
+      font-size: 10.5px;
       color: #b7cbe0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
     }
 
     .badge {
       font-size: 10px;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 4px 7px;
       border-radius: 999px;
-      letter-spacing: .4px;
-      flex-shrink: 0;
+      letter-spacing: .3px;
     }
 
     .badge.prelim {
@@ -97,6 +111,25 @@
     .badge.final {
       background: var(--ok-bg);
       color: #065f46;
+    }
+
+    .gear-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .gear-btn.active {
+      background: var(--red);
+      border-color: var(--red);
     }
 
     main {
@@ -213,6 +246,12 @@
       box-shadow: 0 0 0 3px rgba(43, 110, 161, 0.14);
     }
 
+    .readonly {
+      background: #f1f5f9 !important;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
     .btn {
       width: 100%;
       border: none;
@@ -236,6 +275,16 @@
 
     .btn-primary {
       background: var(--blue);
+      color: #fff;
+    }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .btn-red {
+      background: var(--red);
       color: #fff;
     }
 
@@ -286,11 +335,18 @@
       margin-bottom: 12px;
     }
 
+    .kpi-strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
     .kpi-box {
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px 8px;
+      padding: 9px 7px;
       text-align: center;
     }
 
@@ -310,7 +366,7 @@
     }
 
     .kpi-val {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       color: var(--navy);
     }
@@ -564,6 +620,52 @@
       border: 1px solid #fca5a5;
     }
 
+    .val-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .val-item.ok {
+      background: var(--ok-bg);
+      color: #14532d;
+    }
+
+    .val-item.warn {
+      background: var(--warn-bg);
+      color: #78350f;
+    }
+
+    .val-item.err {
+      background: var(--err-bg);
+      color: #7f1d1d;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 220px;
+    }
+
+    .apn-row {
+      display: grid;
+      grid-template-columns: 92px 60px minmax(0, 1fr);
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .apn-row input {
+      padding: 6px 8px;
+      font-size: 12.5px;
+    }
+
     .logo-preview {
       margin-top: 10px;
       padding: 10px;
@@ -656,12 +758,15 @@
   <header>
     <div class="brand">
       <img id="headerLogo" alt="Logo" />
-      <div>
+      <div style="min-width:0;">
         <div class="brand-title" id="hdrBuque">Nueva Operación H₂SO₄</div>
         <div class="brand-sub" id="hdrMeta">Sin guardar · Modo Offline</div>
       </div>
     </div>
-    <span id="hdrBadge" class="badge prelim">PRELIMINAR</span>
+    <div class="hdr-right">
+      <span id="hdrBadge" class="badge prelim">PRELIMINAR</span>
+      <button id="gearBtn" class="gear-btn" title="Ajustes" onclick="openTab('ajustes', null)">⚙️</button>
+    </div>
   </header>
 
   <main>
@@ -670,10 +775,7 @@
       <div class="card">
         <h2>1. Datos de la Operación</h2>
         <div class="grid">
-          <div>
-            <label>N.º de Operación</label>
-            <input id="opNumero" placeholder="Ej. 126-26" />
-          </div>
+          <div><label>N.º de Operación</label><input id="opNumero" placeholder="Ej. 126-26" /></div>
           <div>
             <label>Estado del Informe</label>
             <select id="estadoInforme">
@@ -681,10 +783,8 @@
               <option value="FINAL">FINAL / LIQUIDADO</option>
             </select>
           </div>
-          <div class="full">
-            <label>Nombre de la Embarcación y Viaje</label>
-            <input id="buque" placeholder="Ej. MT HUEMUL V.117" />
-          </div>
+          <div class="full"><label>Nombre de la Embarcación y Viaje</label><input id="buque"
+              placeholder="Ej. MT HUEMUL V.117" /></div>
           <div>
             <label>Tipo de Operación</label>
             <select id="tipoOperacion">
@@ -700,10 +800,7 @@
               <option value="OTRO">Otro</option>
             </select>
           </div>
-          <div>
-            <label>N.º Manifiesto (APN)</label>
-            <input id="manifiesto" placeholder="Ej. 127-2026-556" />
-          </div>
+          <div><label>N.º Manifiesto (APN)</label><input id="manifiesto" placeholder="Ej. 127-2026-556" /></div>
           <div>
             <label>Puerto de Origen</label>
             <input id="puertoOrigen" list="puertosList" placeholder="Ej. ILO - PERU" />
@@ -714,24 +811,16 @@
               <option value="AVILES - ESPAÑA"></option>
             </datalist>
           </div>
-          <div>
-            <label>Fecha del Informe</label>
-            <input type="date" id="fechaInforme" />
-          </div>
-          <div>
-            <label>Ratio Contrato (TN/H)</label>
-            <input type="number" id="ratioContrato" value="345" step="1" />
-          </div>
+          <div><label>Fecha del Informe</label><input type="date" id="fechaInforme" /></div>
+          <div><label>Ratio Contrato (TN/H)</label><input type="number" id="ratioContrato" value="345" step="1" /></div>
         </div>
       </div>
 
       <div class="card">
         <h2>2. Responsables y Destinatarios</h2>
         <div class="grid">
-          <div class="full">
-            <label>Supervisor(es) de Descarga (DE:)</label>
-            <input id="supervisores" placeholder="Ej. Yofre Díaz Guarderas / Juan Carlos Huamán" />
-          </div>
+          <div class="full"><label>Supervisor(es) de Descarga (DE:)</label><input id="supervisores"
+              placeholder="Ej. Yofre Díaz Guarderas / Juan Carlos Huamán" /></div>
           <div class="full">
             <label>Destinatarios (A:)</label>
             <textarea id="destinatarios" rows="2">Francisco Paolillo Tapia (Superintendente de Operaciones Puerto)
@@ -772,58 +861,47 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         <div class="card">
           <h2>Hitos Marítimos Oficiales</h2>
           <div class="grid">
-            <div class="full">
-              <label>Arribo / NOR Extendido</label>
+            <div class="full"><label>Arribo / NOR Extendido</label>
               <div class="dt-row"><input type="datetime-local" id="h_nor" /><button class="now-btn"
                   onclick="setNow('h_nor')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Libre Plática (LP)</label>
+            <div class="full"><label>Libre Plática (LP)</label>
               <div class="dt-row"><input type="datetime-local" id="h_lp" /><button class="now-btn"
                   onclick="setNow('h_lp')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>POB (Práctico a Bordo)</label>
+            <div class="full"><label>POB (Práctico a Bordo)</label>
               <div class="dt-row"><input type="datetime-local" id="h_pob" /><button class="now-btn"
                   onclick="setNow('h_pob')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Inicio de Amarre</label>
+            <div class="full"><label>Inicio de Amarre</label>
               <div class="dt-row"><input type="datetime-local" id="h_iniAmarre" /><button class="now-btn"
                   onclick="setNow('h_iniAmarre')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Término de Amarre</label>
+            <div class="full"><label>Término de Amarre</label>
               <div class="dt-row"><input type="datetime-local" id="h_finAmarre" /><button class="now-btn"
                   onclick="setNow('h_finAmarre')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Inicio de Descarga H₂SO₄</label>
+            <div class="full"><label>Inicio de Descarga H₂SO₄</label>
               <div class="dt-row"><input type="datetime-local" id="h_iniDescarga" /><button class="now-btn"
                   onclick="setNow('h_iniDescarga')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Término de Descarga H₂SO₄</label>
+            <div class="full"><label>Término de Descarga H₂SO₄</label>
               <div class="dt-row"><input type="datetime-local" id="h_finDescarga" /><button class="now-btn"
                   onclick="setNow('h_finDescarga')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Desconexión de Manguera</label>
+            <div class="full"><label>Desconexión de Manguera</label>
               <div class="dt-row"><input type="datetime-local" id="h_desconexion" /><button class="now-btn"
                   onclick="setNow('h_desconexion')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Inicio de Desamarre</label>
+            <div class="full"><label>Inicio de Desamarre</label>
               <div class="dt-row"><input type="datetime-local" id="h_iniDesamarre" /><button class="now-btn"
                   onclick="setNow('h_iniDesamarre')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Término de Desamarre</label>
+            <div class="full"><label>Término de Desamarre</label>
               <div class="dt-row"><input type="datetime-local" id="h_finDesamarre" /><button class="now-btn"
                   onclick="setNow('h_finDesamarre')">Ahora</button></div>
             </div>
-            <div class="full">
-              <label>Zarpe del Terminal</label>
+            <div class="full"><label>Zarpe del Terminal</label>
               <div class="dt-row"><input type="datetime-local" id="h_zarpe" /><button class="now-btn"
                   onclick="setNow('h_zarpe')">Ahora</button></div>
             </div>
@@ -851,14 +929,11 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
           <h2><span>Pruebas de Estanqueidad</span><button class="btn btn-primary btn-sm" onclick="addPrueba()">+
               Agregar</button></h2>
           <div id="list-pruebas"></div>
-          <p class="hint">Registra 1 o más pruebas (ej. 7 bar camlock, 6 bar manguera o re-prueba tras falla de
-            válvula).</p>
         </div>
         <div class="card">
           <h2><span>Paradas y Demoras</span><button class="btn btn-primary btn-sm" onclick="addParada()">+
               Agregar</button></h2>
           <div id="list-paradas"></div>
-          <p class="hint">Incluye mal tiempo (50%), espera de Aduanas/BL o paradas operativas.</p>
         </div>
       </div>
     </section>
@@ -905,18 +980,16 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         <div class="grid">
           <div><label>Tonelaje BL (MT)</label><input type="number" step="0.001" id="tonBL"
               placeholder="Ej. 20210.562" /></div>
-          <div><label>Recibido Terminal (MT)</label><input type="text" id="tonRecAuto" readonly
-              style="background:#f1f5f9;font-weight:700;" /></div>
-          <div><label>Diferencia (MT)</label><input type="text" id="difBLAuto" readonly
-              style="background:#f1f5f9;font-weight:700;" /></div>
-          <div><label>Diferencia (%)</label><input type="text" id="difPctAuto" readonly
-              style="background:#f1f5f9;font-weight:700;" /></div>
+          <div><label>Recibido Terminal (MT)</label><input type="text" id="tonRecAuto" readonly class="readonly" />
+          </div>
+          <div><label>Diferencia (MT)</label><input type="text" id="difBLAuto" readonly class="readonly" /></div>
+          <div><label>Diferencia (%)</label><input type="text" id="difPctAuto" readonly class="readonly" /></div>
         </div>
-        <p class="hint" id="kpiFormulaHint">Base activa: Recibido Terminal (cambiable en Ajustes).</p>
+        <p class="hint" id="kpiFormulaHint">Base activa: Recibido Terminal (cambiable en ⚙️ Ajustes).</p>
       </div>
     </section>
 
-    <!-- ==================== TAB 4: CAMPO (PASO 3) ==================== -->
+    <!-- ==================== TAB 4: CAMPO ==================== -->
     <section id="tab-campo" class="tab-panel">
       <div class="subtabs-4">
         <button class="subtab active" onclick="openSubTab('campo','ssoma', this)">🦺 SSOMA</button>
@@ -925,17 +998,13 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         <button class="subtab" onclick="openSubTab('campo','sap', this)">🧾 SAP</button>
       </div>
 
-      <!-- SUBTAB 4A: SSOMA Y MANTENIMIENTO -->
       <div id="sub-ssoma">
         <div id="anphAlert" class="alert-bar"></div>
-
         <div class="card">
           <h2>Indicadores de Calidad y Maniobra</h2>
           <div class="grid">
-            <div>
-              <label id="lblEncuesta">Encuesta Satisfacción (Meta 7.0)</label>
-              <input type="number" step="0.1" id="s_encuesta" placeholder="Ej. 7" />
-            </div>
+            <div><label id="lblEncuesta">Encuesta Satisfacción (Meta 7.0)</label><input type="number" step="0.1"
+                id="s_encuesta" placeholder="Ej. 7" /></div>
             <div>
               <label>Maniobra del Práctico</label>
               <select id="s_practico">
@@ -959,7 +1028,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
             <div class="full" id="wrapPsvDetalle" style="display:none;">
               <label>Detalle de Activación PSV / Causa</label>
               <textarea id="s_psvDetalle" rows="2"
-                placeholder="Ej. Activación PSV 500288 por parada de Bba. Booster y contrapresión en cambio de tanques."></textarea>
+                placeholder="Ej. Activación PSV 500288 por parada de Bba. Booster..."></textarea>
             </div>
           </div>
         </div>
@@ -967,18 +1036,10 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         <div class="card">
           <h2>Emergencia y Vigencia de Anphoterol</h2>
           <div class="grid">
-            <div class="full">
-              <label>Última Inspección Equipos Emergencia</label>
-              <input type="date" id="s_inspEmerg" />
+            <div class="full"><label>Última Inspección Equipos Emergencia</label><input type="date" id="s_inspEmerg" />
             </div>
-            <div>
-              <label>Venc. Anphoterol Personal</label>
-              <input type="month" id="s_anphPersonal" />
-            </div>
-            <div>
-              <label>Venc. Anphoterol 5 L</label>
-              <input type="month" id="s_anph5L" />
-            </div>
+            <div><label>Venc. Anphoterol Personal</label><input type="month" id="s_anphPersonal" /></div>
+            <div><label>Venc. Anphoterol 5 L</label><input type="month" id="s_anph5L" /></div>
           </div>
         </div>
 
@@ -1005,23 +1066,15 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
                 <option value="NOTABLE">Hito especial (ej. amarre nocturno)</option>
               </select>
             </div>
-            <div class="full">
-              <label>Observaciones / Resumen de Eventos (opcional)</label>
-              <textarea id="s_notas" rows="3"
-                placeholder="Ej. Parada preventiva por vientos anómalos, maniobra nocturna satisfactoria o eventos con lancha con RDP en proceso."></textarea>
-            </div>
+            <div class="full"><label>Observaciones / Resumen de Eventos</label><textarea id="s_notas" rows="3"
+                placeholder="Ej. Parada preventiva por vientos anómalos o eventos con lancha..."></textarea></div>
           </div>
         </div>
       </div>
 
-      <!-- SUBTAB 4B: BOYAS Y GANCHOS (ANEXO 2 - F20) -->
       <div id="sub-boyas" style="display:none;">
         <div class="card">
-          <h2>
-            <span>Formato JU-INP-PRO-028.F20</span>
-            <span class="pill" id="boyaMaxPill">Máx: -- mm</span>
-          </h2>
-
+          <h2><span>Formato JU-INP-PRO-028.F20</span><span class="pill" id="boyaMaxPill">Máx: -- mm</span></h2>
           <div class="grid" style="margin-bottom:10px;">
             <div>
               <label>Momento de Inspección</label>
@@ -1038,35 +1091,22 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
                 <option value="PENDIENTE">Pendiente de mantto mecánico</option>
               </select>
             </div>
-            <div>
-              <label>Fecha Inspección</label>
-              <input type="date" id="boyaFecha" onchange="updBoyaMeta('fecha',this.value)" />
-            </div>
-            <div>
-              <label>Horario (ej. 09:00-10:30)</label>
-              <input id="boyaHora" placeholder="09:00-10:30 hrs" oninput="updBoyaMeta('hora',this.value)" />
-            </div>
-            <div>
-              <label>Supervisor Descarga</label>
-              <input id="boyaSup" placeholder="Ej. Yofre Díaz" oninput="updBoyaMeta('supervisor',this.value)" />
-            </div>
-            <div>
-              <label>Apoyo Mantto Mecánico MCB</label>
-              <input id="boyaApoyo" placeholder="Ej. Aníbal Rodríguez" oninput="updBoyaMeta('apoyo',this.value)" />
-            </div>
-            <div class="full" id="wrapBoyaNota" style="display:none;">
-              <label>Nota al pie (heredada o fecha programada)</label>
-              <input id="boyaNota"
-                placeholder="Ej. Se considera inspección DESPUÉS del MT Petrel / Se efectuará al estar disponible mantto."
-                oninput="updBoyaMeta('nota',this.value)" />
+            <div><label>Fecha Inspección</label><input type="date" id="boyaFecha"
+                onchange="updBoyaMeta('fecha',this.value)" /></div>
+            <div><label>Horario</label><input id="boyaHora" placeholder="09:00-10:30 hrs"
+                oninput="updBoyaMeta('hora',this.value)" /></div>
+            <div><label>Supervisor Descarga</label><input id="boyaSup" placeholder="Ej. Yofre Díaz"
+                oninput="updBoyaMeta('supervisor',this.value)" /></div>
+            <div><label>Apoyo Mantto MCB</label><input id="boyaApoyo" placeholder="Ej. Aníbal Rodríguez"
+                oninput="updBoyaMeta('apoyo',this.value)" /></div>
+            <div class="full" id="wrapBoyaNota" style="display:none;"><label>Nota al pie</label><input id="boyaNota"
+                placeholder="Ej. Heredada del buque anterior / Pendiente..." oninput="updBoyaMeta('nota',this.value)" />
             </div>
           </div>
-
           <div id="wrapCopiarAntes" style="display:none; margin-bottom:10px;">
-            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="copiarAntesADespues()">📋 Copiar
-              criterios, holguras y textos desde ANTES</button>
+            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="copiarAntesADespues()">📋 Copiar datos
+              desde ANTES</button>
           </div>
-
           <div id="boyaEditorWrap">
             <div class="boya-tabs" id="boyaTabs"></div>
             <div id="boyaDetalle"></div>
@@ -1074,25 +1114,19 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         </div>
       </div>
 
-      <!-- SUBTAB 4C: REGISTRO FOTOGRAFICO (ANEXO 1) -->
       <div id="sub-fotos" style="display:none;">
         <div class="card">
-          <h2>
-            <span>Anexo 1 · Registro Fotográfico</span>
-            <button class="btn btn-primary btn-sm" onclick="addFoto()">+ Extra</button>
-          </h2>
+          <h2><span>Anexo 1 · Registro Fotográfico</span><button class="btn btn-primary btn-sm" onclick="addFoto()">+
+              Extra</button></h2>
           <label class="check-row"
             style="border-bottom:1px solid var(--border); padding-top:0; margin-bottom:10px; text-transform:none; font-weight:600; color:var(--navy);">
             <input type="checkbox" id="chkWatermark" checked />
             <span>Estampar marca de agua automática (Fecha, Hora y Buque)</span>
           </label>
           <div id="fotosList"></div>
-          <p class="hint">Las imágenes se comprimen automáticamente para guardar rápido en tu celular incluso sin señal.
-          </p>
         </div>
       </div>
 
-      <!-- SUBTAB 4D: AJUSTE EN SAP -->
       <div id="sub-sap" style="display:none;">
         <div class="card">
           <h2>Ajuste en SAP (Opcional)</h2>
@@ -1103,29 +1137,14 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
           </label>
           <div id="sapFieldsWrap" style="display:none;">
             <div class="grid">
-              <div>
-                <label>N.º Documento Material</label>
-                <input id="sap_doc" placeholder="Ej. 4907148828" />
-              </div>
-              <div>
-                <label>Clase de Movimiento</label>
-                <input id="sap_mov" value="551" placeholder="Ej. 551" />
-              </div>
-              <div>
-                <label>Fecha Documento</label>
-                <input type="date" id="sap_fechaDoc" />
-              </div>
-              <div>
-                <label>Fecha / Hora Contab.</label>
-                <input type="datetime-local" id="sap_fechaContab" />
-              </div>
-              <div class="full">
-                <label>Mensaje / Descripción</label>
-                <input id="sap_desc" placeholder="Ej. MIGO012 · Salida de mercancías Otros" />
-              </div>
-              <div class="full">
-                <label>Captura de pantalla SAP</label>
-                <input type="file" id="sapImgInput" accept="image/*" />
+              <div><label>N.º Documento Material</label><input id="sap_doc" placeholder="Ej. 4907148828" /></div>
+              <div><label>Clase de Movimiento</label><input id="sap_mov" value="551" placeholder="551" /></div>
+              <div><label>Fecha Documento</label><input type="date" id="sap_fechaDoc" /></div>
+              <div><label>Fecha / Hora Contab.</label><input type="datetime-local" id="sap_fechaContab" /></div>
+              <div class="full"><label>Mensaje / Descripción</label><input id="sap_desc"
+                  placeholder="Ej. MIGO012 · Salida de mercancías Otros" /></div>
+              <div class="full"><label>Captura de pantalla SAP</label><input type="file" id="sapImgInput"
+                  accept="image/*" />
                 <div id="sapPreviewWrap"></div>
               </div>
             </div>
@@ -1134,15 +1153,200 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       </div>
     </section>
 
-    <!-- ==================== TAB 5: AJUSTES ==================== -->
+    <!-- ==================== TAB 5: CIERRE (FINANZAS, GRAFICAS Y PDF) ==================== -->
+    <section id="tab-cierre" class="tab-panel">
+      <div class="subtabs-4">
+        <button class="subtab active" onclick="openSubTab('cierre','sobreest', this)">⏳ Sobreest.</button>
+        <button class="subtab" onclick="openSubTab('cierre','liquid', this)">💵 Liquid.</button>
+        <button class="subtab" onclick="openSubTab('cierre','graficas', this)">📈 Gráficas</button>
+        <button class="subtab" onclick="openSubTab('cierre','pdf', this)">📄 PDF</button>
+      </div>
+
+      <!-- SUBTAB 5A: SOBREESTADIA -->
+      <div id="sub-sobreest">
+        <div class="kpi-strip">
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiSobDias">0.00 d</div>
+            <div class="kpi-lbl">Sobreestadía</div>
+            <div class="kpi-sub" id="kpiLdDias">Plancha: 0.00 d</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiSobBruto">$0</div>
+            <div class="kpi-lbl">Bruto USD</div>
+            <div class="kpi-sub" id="kpiSobDesc">Desc: -$0</div>
+          </div>
+          <div class="kpi-box warn">
+            <div class="kpi-val" id="kpiSobFinal">$0.00</div>
+            <div class="kpi-lbl">Pago Final</div>
+            <div class="kpi-sub">USD</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Cálculo de Sobreestadía</h2>
+          <div class="grid">
+            <div>
+              <label>Tarifa Sobreestadía (USD/día)</label>
+              <input type="number" step="100" id="f_tarifaSob" value="30000" />
+            </div>
+            <div>
+              <label>Descuento Pre-descarga</label>
+              <select id="f_descuentoTipo">
+                <option value="AMARRE_NOR">Amarrada − NOR (b)</option>
+                <option value="NOR_PLUS_6">NOR + 6 horas (0.25 d)</option>
+                <option value="AMARRE_POB">Amarrada − POB (b)</option>
+                <option value="NONE">Sin descuento (0.00 d)</option>
+              </select>
+            </div>
+            <div><label>Operación Bruta (5)</label><input id="sob_bruta" readonly class="readonly" /></div>
+            <div><label>Descuento Aplicado</label><input id="sob_descPre" readonly class="readonly" /></div>
+            <div><label>Operación Neta (6)</label><input id="sob_neta" readonly class="readonly" /></div>
+            <div><label>Días Plancha LD (7)</label><input id="sob_ld" readonly class="readonly" /></div>
+            <div><label>Imputable Nave (Paradas)</label><input id="sob_impDias" readonly class="readonly" /></div>
+            <div><label>Descuento Nave (USD)</label><input id="sob_impUsd" readonly class="readonly" /></div>
+          </div>
+          <p class="hint">Los hitos (NOR, POB, Amarre, Desconexión) y las paradas imputables (mal tiempo, espera B/L) se
+            calculan automáticamente desde la pestaña <b>⏱️ Tiempos</b>.</p>
+        </div>
+      </div>
+
+      <!-- SUBTAB 5B: LIQUIDACION PORTUARIA -->
+      <div id="sub-liquid" style="display:none;">
+        <div class="kpi-strip">
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiLiqSSPC">$0</div>
+            <div class="kpi-lbl">SSPC sin IGV</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-val" id="kpiLiqMCB">$0</div>
+            <div class="kpi-lbl">Directo MCB</div>
+          </div>
+          <div class="kpi-box ok">
+            <div class="kpi-val" id="kpiLiqTotal">$0</div>
+            <div class="kpi-lbl">Total Puerto</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Servicios Reconocidos SSPC</span>
+            <button class="btn btn-outline btn-sm" onclick="sincronizarFechasLiquidacion()">🔗 Fechas nave</button>
+          </h2>
+          <div class="grid" style="margin-bottom:10px;">
+            <div><label>Horas Plancha Ref.</label><input type="number" id="f_hrsPlanchaRef" value="60" /></div>
+            <div><label>Remolcador (Recurso)</label><input id="f_remRec" value="Kenko" /></div>
+            <div><label>Remolcador Maniobras</label><input type="number" id="f_remCant" value="2" /></div>
+            <div><label>Tarifa Remolcador ($)</label><input type="number" id="f_remTar" value="18900" /></div>
+            <div><label>Gavieros + Lancha (Cant)</label><input type="number" id="f_gavCant" value="2" /></div>
+            <div><label>Tarifa Gavieros ($)</label><input type="number" id="f_gavTar" value="4450" /></div>
+            <div><label>Práctico (Recurso)</label><input id="f_pracRec" value="Pinto + lancha" /></div>
+            <div><label>Practicaje (Cant / $)</label>
+              <div class="dt-row"><input type="number" id="f_pracCant" value="2" style="width:55px;flex:none;" /><input
+                  type="number" id="f_pracTar" value="4980" /></div>
+            </div>
+          </div>
+
+          <div class="item-box">
+            <div class="item-head"><span class="item-title">Stand-by Remolcador ($3,000/d) y Práctico
+                ($400/d)</span><span class="pill" id="pillStandby">$0.00</span></div>
+            <div class="grid">
+              <div><label>Inicio Stand-by</label><input type="datetime-local" id="f_sbIni" /></div>
+              <div><label>Término Stand-by</label><input type="datetime-local" id="f_sbFin" /></div>
+              <div><label>Días SB Remolcador</label><input type="number" step="0.5" id="f_sbRemDias" value="0" /></div>
+              <div><label>Días SB Práctico</label><input type="number" step="0.5" id="f_sbPracDias" value="0" /></div>
+            </div>
+          </div>
+
+          <div class="item-box">
+            <div class="item-head"><span class="item-title">Lancha Operación (Alhena · >12h = 1 día)</span><span
+                class="pill" id="pillLancha">$0.00</span></div>
+            <div class="grid">
+              <div><label>Inicio Lancha</label><input type="datetime-local" id="f_lanIni" /></div>
+              <div><label>Término Lancha</label><input type="datetime-local" id="f_lanFin" /></div>
+              <div><label>Días ($1,200/d)</label><input type="number" id="f_lanDias" value="0" /></div>
+              <div><label>Horas Exced. ($50/h)</label><input type="number" step="0.1" id="f_lanExc" value="0" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Servicios Directo MCB</h2>
+          <div class="grid">
+            <div><label>Despliegue/Enrollado (Cant)</label><input type="number" id="f_despCant" value="1" /></div>
+            <div><label>Tarifa Despliegue ($)</label><input type="number" id="f_despTar" value="6200" /></div>
+            <div><label>Conexión/Descon. (Cant)</label><input type="number" id="f_conCant" value="1" /></div>
+            <div><label>Tarifa Conexión ($)</label><input type="number" id="f_conTar" value="2832" /></div>
+            <div><label>Inicio Maniobristas</label><input type="datetime-local" id="f_manIni" /></div>
+            <div><label>Término Maniobristas</label><input type="datetime-local" id="f_manFin" /></div>
+            <div><label>Horas Maniobristas</label><input id="f_manHrsAuto" readonly class="readonly" /></div>
+            <div><label>Tarifa Hora ($94/h)</label><input type="number" id="f_manTar" value="94" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 5C: GRAFICAS EN VIVO -->
+      <div id="sub-graficas" style="display:none;">
+        <div class="card">
+          <h2>1. Distribución de Estadía (Horas)</h2>
+          <div class="chart-wrap"><canvas id="chEstadia"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>2. Balance de Tanques 502 / 503 / 504 (TM)</h2>
+          <div class="chart-wrap"><canvas id="chTanques"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>3. Rendimiento de Flujo vs. Metas (Ton/h)</h2>
+          <div class="chart-wrap"><canvas id="chFlujo"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>4. Holgura Boyas y Ganchos vs. Límite 52 mm</h2>
+          <div class="chart-wrap"><canvas id="chBoyas"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>5. Composición Financiera de la Nave (USD)</h2>
+          <div class="chart-wrap"><canvas id="chFinanzas"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>6. Histórico Anual APN 2026 (TM y Naves)</h2>
+          <div class="chart-wrap"><canvas id="chApn"></canvas></div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 5D: VALIDADOR Y GENERADOR PDF -->
+      <div id="sub-pdf" style="display:none;">
+        <div class="card">
+          <h2><span>Pre-validación Anti-errores</span><span class="pill" id="valSummaryPill">Revisando...</span></h2>
+          <div id="valList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Generar Informe Ejecutivo PDF</h2>
+          <p class="hint" style="margin-top:0; margin-bottom:12px;">Crea el dosier estilizado con portada, 6 tarjetas
+            KPI, bitácora, balance de tanques, SSOMA, fotos, matriz F20 de boyas, sobreestadía, liquidación, APN y las 6
+            gráficas en alta resolución.</p>
+          <button id="btnGenPdf" class="btn btn-red" onclick="ejecutarGeneracionPDF()">📄 Generar Informe PDF
+            Estilizado</button>
+
+          <div id="pdfReadyBox"
+            style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+            <div class="val-item ok" style="margin-bottom:8px;">✅ PDF generado correctamente (<span
+                id="pdfSizeTxt">--</span>). Si no se descargó solo en iPhone, usa los botones de abajo:</div>
+            <div class="btn-row">
+              <button class="btn btn-navy" onclick="compartirPdfNativo()">📤 Compartir / Guardar</button>
+              <button class="btn btn-outline" onclick="abrirPdfVentana()">👁️ Abrir PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: AJUSTES (DESDE ENGRANAJE) ==================== -->
     <section id="tab-ajustes" class="tab-panel">
       <div class="card">
         <h2>Logo del Informe (Portada y PDF)</h2>
         <label>Subir imagen PNG o JPG (se guarda en tu celular)</label>
         <input type="file" id="logoInput" accept="image/*" />
-        <div class="logo-preview" id="logoPreviewBox">
-          <span class="hint">Aún no has cargado un logo.</span>
-        </div>
+        <div class="logo-preview" id="logoPreviewBox"><span class="hint">Aún no has cargado un logo.</span></div>
       </div>
 
       <div class="card">
@@ -1166,6 +1370,17 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       </div>
 
       <div class="card">
+        <h2>
+          <span>Histórico Mensual APN 2026</span>
+          <button class="btn btn-primary btn-sm" onclick="sumarNaveActualAPN()">+ Sumar esta nave</button>
+        </h2>
+        <div class="apn-row" style="font-weight:700;color:var(--muted);"><span>MES</span><span>NAVES</span><span>GRANEL
+            LÍQ. (TM)</span></div>
+        <div id="apnEditorList"></div>
+        <p class="hint" id="apnTotalTxt"></p>
+      </div>
+
+      <div class="card">
         <h2>Respaldo y Memoria Local</h2>
         <p class="hint" id="storageUsageTxt" style="margin-top:0; margin-bottom:10px;">Espacio local usado:
           calculando...</p>
@@ -1180,12 +1395,16 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
   <div id="toast" class="toast">Guardado</div>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="openTab('general', this)"><span
+    <button class="nav-btn active" data-tab="general" onclick="openTab('general', this)"><span
         class="ico">🚢</span><span>General</span></button>
-    <button class="nav-btn" onclick="openTab('tiempos', this)"><span class="ico">⏱️</span><span>Tiempos</span></button>
-    <button class="nav-btn" onclick="openTab('tanques', this)"><span class="ico">🛢️</span><span>Tanques</span></button>
-    <button class="nav-btn" onclick="openTab('campo', this)"><span class="ico">📸</span><span>Campo</span></button>
-    <button class="nav-btn" onclick="openTab('ajustes', this)"><span class="ico">⚙️</span><span>Ajustes</span></button>
+    <button class="nav-btn" data-tab="tiempos" onclick="openTab('tiempos', this)"><span
+        class="ico">⏱️</span><span>Tiempos</span></button>
+    <button class="nav-btn" data-tab="tanques" onclick="openTab('tanques', this)"><span
+        class="ico">🛢️</span><span>Tanques</span></button>
+    <button class="nav-btn" data-tab="campo" onclick="openTab('campo', this)"><span
+        class="ico">📸</span><span>Campo</span></button>
+    <button class="nav-btn" data-tab="cierre" onclick="openTab('cierre', this)"><span
+        class="ico">📊</span><span>Cierre/PDF</span></button>
   </nav>
 
   <script>
@@ -1263,6 +1482,21 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       'Reunión de seguridad previo al desamarre'
     ];
 
+    const DEFAULT_APN_2026 = [
+      { mes: 'ENERO', naves: 3, tm: 43355.462 },
+      { mes: 'FEBRERO', naves: 3, tm: 35974.987 },
+      { mes: 'MARZO', naves: 2, tm: 27252.370 },
+      { mes: 'ABRIL', naves: 2, tm: 26348.890 },
+      { mes: 'MAYO', naves: 2, tm: 26521.139 },
+      { mes: 'JUNIO', naves: 1, tm: 18597.587 },
+      { mes: 'JULIO', naves: 3, tm: 45304.521 },
+      { mes: 'AGOSTO', naves: 2, tm: 31449.135 },
+      { mes: 'SETIEMBRE', naves: 3, tm: 46806.348 },
+      { mes: 'OCTUBRE', naves: 1, tm: 13454.565 },
+      { mes: 'NOVIEMBRE', naves: 2, tm: 29758.178 },
+      { mes: 'DICIEMBRE', naves: 1, tm: 20260.357 }
+    ];
+
     const TANKS = ['502', '503', '504'];
     const SIMPLE_FIELDS = [
       'opNumero', 'estadoInforme', 'buque', 'tipoOperacion', 'contrato',
@@ -1274,18 +1508,21 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       'tk_receptor', 'tk_enterrado', 'tk_desgas', 'tonBL',
       's_encuesta', 's_practico', 's_psvEstado', 's_psvDetalle',
       's_inspEmerg', 's_anphPersonal', 's_anph5L', 's_incidente', 's_eventoOp', 's_notas',
-      'sap_doc', 'sap_mov', 'sap_fechaDoc', 'sap_fechaContab', 'sap_desc'
+      'sap_doc', 'sap_mov', 'sap_fechaDoc', 'sap_fechaContab', 'sap_desc',
+      'f_tarifaSob', 'f_descuentoTipo', 'f_hrsPlanchaRef',
+      'f_remRec', 'f_remCant', 'f_remTar', 'f_gavCant', 'f_gavTar',
+      'f_pracRec', 'f_pracCant', 'f_pracTar',
+      'f_sbIni', 'f_sbFin', 'f_sbRemDias', 'f_sbPracDias',
+      'f_lanIni', 'f_lanFin', 'f_lanDias', 'f_lanExc',
+      'f_despCant', 'f_despTar', 'f_conCant', 'f_conTar',
+      'f_manIni', 'f_manFin', 'f_manTar'
     ];
     const AJUSTES_FIELDS = ['kpiBase', 'escalaEncuesta'];
 
     function createEmptyBoyaSet() {
       const items = {};
       ['1', '2', '3', '4'].forEach(n => {
-        items[n] = {
-          holgDer: '', holgIzq: '',
-          criterios: CRITERIOS_BOYAS.map(() => 'OK'),
-          obs: '', accion: ''
-        };
+        items[n] = { holgDer: '', holgIzq: '', criterios: CRITERIOS_BOYAS.map(() => 'OK'), obs: '', accion: '' };
       });
       return { estado: 'REALIZADA', fecha: '', hora: '', supervisor: '', apoyo: '', nota: '', boyas: items };
     }
@@ -1303,10 +1540,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
           '504': { iniTon: '', iniPct: '', finTon: '', finPct: '' }
         },
         ssomaChecks: checks,
-        boyas: {
-          ANTES: createEmptyBoyaSet(),
-          DESPUES: createEmptyBoyaSet()
-        },
+        boyas: { ANTES: createEmptyBoyaSet(), DESPUES: createEmptyBoyaSet() },
         fotos: DEFAULT_FOTOS.map(t => ({ titulo: t, dataUrl: '' })),
         sapActivo: false,
         sapImg: ''
@@ -1314,27 +1548,38 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
     }
 
     let state = createDefaultState();
+    let apnData = JSON.parse(JSON.stringify(DEFAULT_APN_2026));
     let currentBoyaFase = 'ANTES';
     let currentBoyaNum = '1';
+    let liveCharts = {};
 
     function esc(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
+    function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    function fmtMoney(n) { return '$' + num(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
     function openTab(id, btn) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + id).classList.add('active');
-      btn.classList.add('active');
-      if (id === 'tiempos' || id === 'tanques') recalcular();
+      document.getElementById('gearBtn').classList.toggle('active', id === 'ajustes');
+      if (btn) btn.classList.add('active');
+      else {
+        const match = document.querySelector(`.nav-btn[data-tab="${id}"]`);
+        if (match) match.classList.add('active');
+      }
+      recalcular();
       if (id === 'campo') { actualizarAlertasSSOMA(); renderBoyasUI(); }
-      if (id === 'ajustes') actualizarUsoMemoria();
+      if (id === 'cierre') { renderValidador(); if (document.getElementById('sub-graficas').style.display !== 'none') renderLiveCharts(); }
+      if (id === 'ajustes') { renderApnEditor(); actualizarUsoMemoria(); }
     }
 
     function openSubTab(group, id, btn) {
       const map = {
         tiempos: ['hitos', 'actividades', 'eventos'],
-        campo: ['ssoma', 'boyas', 'fotos', 'sap']
+        campo: ['ssoma', 'boyas', 'fotos', 'sap'],
+        cierre: ['sobreest', 'liquid', 'graficas', 'pdf']
       };
       map[group].forEach(s => {
         document.getElementById('sub-' + s).style.display = s === id ? 'block' : 'none';
@@ -1343,6 +1588,8 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       btn.classList.add('active');
       if (id === 'boyas') renderBoyasUI();
       if (id === 'fotos') renderFotos();
+      if (id === 'graficas') setTimeout(renderLiveCharts, 40);
+      if (id === 'pdf') renderValidador();
     }
 
     function showToast(msg) {
@@ -1365,11 +1612,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
-
-    function setNow(id) {
-      document.getElementById(id).value = nowLocalStr();
-      guardarTodo(false);
-    }
+    function setNow(id) { document.getElementById(id).value = nowLocalStr(); guardarTodo(false); }
 
     /* ---------- BITACORA / PRUEBAS / PARADAS / TANQUES ---------- */
     function renderActividades() {
@@ -1382,10 +1625,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
           const pillCls = v.estado !== 'REALIZADO' ? 'warn' : (hrs !== null ? 'ok' : '');
           return `
             <div class="item-box">
-              <div class="item-head">
-                <div class="item-title">${a.cod}. ${a.label}</div>
-                <span class="pill ${pillCls}" id="dur_${a.id}">${pillTxt}</span>
-              </div>
+              <div class="item-head"><div class="item-title">${a.cod}. ${a.label}</div><span class="pill ${pillCls}" id="dur_${a.id}">${pillTxt}</span></div>
               <div class="grid">
                 <div><label>Inicio</label><input type="datetime-local" value="${esc(v.ini)}" onchange="updAct('${a.id}','ini',this.value)" /></div>
                 <div><label>Fin</label><input type="datetime-local" value="${esc(v.fin)}" onchange="updAct('${a.id}','fin',this.value)" /></div>
@@ -1401,7 +1641,6 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         }).join('');
       });
     }
-
     function updAct(id, key, val) {
       if (!state.actividades[id]) state.actividades[id] = { ini: '', fin: '', estado: 'REALIZADO' };
       state.actividades[id][key] = val;
@@ -1420,39 +1659,28 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       renderPruebas(); guardarTodo(false);
     }
     function delPrueba(idx) { state.pruebas.splice(idx, 1); renderPruebas(); guardarTodo(false); }
-    function updPrueba(idx, k, val) {
-      state.pruebas[idx][k] = val;
-      if (k === 'ini' || k === 'fin' || k === 'resultado') renderPruebas();
-      guardarTodo(false);
-    }
+    function updPrueba(idx, k, val) { state.pruebas[idx][k] = val; if (k === 'ini' || k === 'fin' || k === 'resultado') renderPruebas(); guardarTodo(false); }
     function renderPruebas() {
       const cont = document.getElementById('list-pruebas');
-      if (!state.pruebas.length) { cont.innerHTML = `<p class="hint">Sin pruebas registradas aún. Toca <b>+ Agregar</b>.</p>`; return; }
+      if (!state.pruebas.length) { cont.innerHTML = `<p class="hint">Sin pruebas registradas aún.</p>`; return; }
       cont.innerHTML = state.pruebas.map((p, i) => {
         const hrs = diffHours(p.ini, p.fin);
-        const cls = p.resultado === 'SATISFACTORIA' ? 'ok' : 'err';
         return `
           <div class="item-box">
             <div class="item-head">
               <div class="item-title">Prueba #${i + 1} · ${hrs !== null ? hrs.toFixed(2) + ' h' : '-- h'}</div>
               <div style="display:flex;gap:6px;align-items:center;">
-                <span class="pill ${cls}">${p.resultado}</span>
+                <span class="pill ${p.resultado === 'SATISFACTORIA' ? 'ok' : 'err'}">${p.resultado}</span>
                 <button class="btn btn-danger btn-sm" onclick="delPrueba(${i})">✕</button>
               </div>
             </div>
             <div class="grid">
               <div class="full"><label>Tramo / Línea</label><input value="${esc(p.tramo)}" oninput="updPrueba(${i},'tramo',this.value)" /></div>
               <div><label>Presión (Bar)</label><input type="number" step="0.1" value="${esc(p.presion)}" oninput="updPrueba(${i},'presion',this.value)" /></div>
-              <div>
-                <label>Resultado</label>
-                <select onchange="updPrueba(${i},'resultado',this.value)">
-                  <option value="SATISFACTORIA" ${p.resultado === 'SATISFACTORIA' ? 'selected' : ''}>Satisfactoria</option>
-                  <option value="NO SATISFACTORIA" ${p.resultado === 'NO SATISFACTORIA' ? 'selected' : ''}>No satisfactoria</option>
-                </select>
-              </div>
+              <div><label>Resultado</label><select onchange="updPrueba(${i},'resultado',this.value)"><option value="SATISFACTORIA" ${p.resultado === 'SATISFACTORIA' ? 'selected' : ''}>Satisfactoria</option><option value="NO SATISFACTORIA" ${p.resultado === 'NO SATISFACTORIA' ? 'selected' : ''}>No satisfactoria</option></select></div>
               <div><label>Inicio</label><input type="datetime-local" value="${esc(p.ini)}" onchange="updPrueba(${i},'ini',this.value)" /></div>
               <div><label>Fin</label><input type="datetime-local" value="${esc(p.fin)}" onchange="updPrueba(${i},'fin',this.value)" /></div>
-              <div class="full"><label>Observación / Acción correctiva</label><input value="${esc(p.obs)}" placeholder="Ej. Cambio a toma 7 stb/port" oninput="updPrueba(${i},'obs',this.value)" /></div>
+              <div class="full"><label>Observación</label><input value="${esc(p.obs)}" oninput="updPrueba(${i},'obs',this.value)" /></div>
             </div>
           </div>`;
       }).join('');
@@ -1463,11 +1691,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       renderParadas(); guardarTodo(false);
     }
     function delParada(idx) { state.paradas.splice(idx, 1); renderParadas(); guardarTodo(false); }
-    function updParada(idx, k, val) {
-      state.paradas[idx][k] = val;
-      if (k === 'ini' || k === 'fin' || k === 'tipo') renderParadas();
-      guardarTodo(false);
-    }
+    function updParada(idx, k, val) { state.paradas[idx][k] = val; if (k === 'ini' || k === 'fin' || k === 'tipo') renderParadas(); guardarTodo(false); }
     function renderParadas() {
       const cont = document.getElementById('list-paradas');
       if (!state.paradas.length) { cont.innerHTML = `<p class="hint">Sin paradas ni demoras registradas.</p>`; return; }
@@ -1475,19 +1699,10 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         const hrs = diffHours(p.ini, p.fin);
         return `
           <div class="item-box">
-            <div class="item-head">
-              <div class="item-title">Parada #${i + 1} · ${hrs !== null ? hrs.toFixed(2) + ' h' : '-- h'}</div>
-              <button class="btn btn-danger btn-sm" onclick="delParada(${i})">✕</button>
-            </div>
+            <div class="item-head"><div class="item-title">Parada #${i + 1} · ${hrs !== null ? hrs.toFixed(2) + ' h' : '-- h'}</div><button class="btn btn-danger btn-sm" onclick="delParada(${i})">✕</button></div>
             <div class="grid">
               <div class="full"><label>Motivo</label><input value="${esc(p.motivo)}" oninput="updParada(${i},'motivo',this.value)" /></div>
-              <div>
-                <label>Afecta a</label>
-                <select onchange="updParada(${i},'tipo',this.value)">
-                  <option value="DESCARGA" ${p.tipo === 'DESCARGA' ? 'selected' : ''}>Descarga (descuenta h netas)</option>
-                  <option value="PREVIA" ${p.tipo === 'PREVIA' ? 'selected' : ''}>Pre-descarga (Aduanas/BL)</option>
-                </select>
-              </div>
+              <div><label>Afecta a</label><select onchange="updParada(${i},'tipo',this.value)"><option value="DESCARGA" ${p.tipo === 'DESCARGA' ? 'selected' : ''}>Descarga (descuenta h netas)</option><option value="PREVIA" ${p.tipo === 'PREVIA' ? 'selected' : ''}>Pre-descarga (Aduanas/BL)</option></select></div>
               <div><label>% Imputable Nave</label><input type="number" min="0" max="100" value="${esc(p.imputablePct)}" oninput="updParada(${i},'imputablePct',this.value)" /></div>
               <div><label>Inicio</label><input type="datetime-local" value="${esc(p.ini)}" onchange="updParada(${i},'ini',this.value)" /></div>
               <div><label>Fin</label><input type="datetime-local" value="${esc(p.fin)}" onchange="updParada(${i},'fin',this.value)" /></div>
@@ -1497,20 +1712,16 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
     }
 
     function renderTanques() {
-      const cont = document.getElementById('tanksContainer');
-      cont.innerHTML = TANKS.map(id => {
+      document.getElementById('tanksContainer').innerHTML = TANKS.map(id => {
         const t = state.tanques[id] || { iniTon: '', iniPct: '', finTon: '', finPct: '' };
         return `
           <div class="tank-card" id="tkcard_${id}">
-            <div class="tank-head">
-              <div class="tank-name">TANQUE ${id}</div>
-              <span class="pill" id="tkrec_${id}">Recibido: 0.000 TM</span>
-            </div>
+            <div class="tank-head"><div class="tank-name">TANQUE ${id}</div><span class="pill" id="tkrec_${id}">Recibido: 0.000 TM</span></div>
             <div class="grid">
-              <div><label>Inicial (Ton)</label><input type="number" step="0.001" value="${esc(t.iniTon)}" oninput="updTank('${id}','iniTon',this.value)" placeholder="0.000" /></div>
-              <div><label>Inicial (%)</label><input type="number" step="0.01" value="${esc(t.iniPct)}" oninput="updTank('${id}','iniPct',this.value)" placeholder="0.00" /></div>
-              <div><label>Final (Ton)</label><input type="number" step="0.001" value="${esc(t.finTon)}" oninput="updTank('${id}','finTon',this.value)" placeholder="0.000" /></div>
-              <div><label>Final (%)</label><input type="number" step="0.01" value="${esc(t.finPct)}" oninput="updTank('${id}','finPct',this.value)" placeholder="0.00" /></div>
+              <div><label>Inicial (Ton)</label><input type="number" step="0.001" value="${esc(t.iniTon)}" oninput="updTank('${id}','iniTon',this.value)" /></div>
+              <div><label>Inicial (%)</label><input type="number" step="0.01" value="${esc(t.iniPct)}" oninput="updTank('${id}','iniPct',this.value)" /></div>
+              <div><label>Final (Ton)</label><input type="number" step="0.001" value="${esc(t.finTon)}" oninput="updTank('${id}','finTon',this.value)" /></div>
+              <div><label>Final (%)</label><input type="number" step="0.01" value="${esc(t.finPct)}" oninput="updTank('${id}','finPct',this.value)" /></div>
             </div>
           </div>`;
       }).join('');
@@ -1519,131 +1730,66 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
 
     /* ---------- SSOMA ---------- */
     function renderSsomaChecks() {
-      const cont = document.getElementById('ssomaChecks');
-      cont.innerHTML = SSOMA_ITEMS.map(it => {
-        const checked = state.ssomaChecks[it.id] !== false;
-        return `
-          <label class="check-row" style="text-transform:none; font-weight:500; color:var(--text);">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="updSsomaCheck('${it.id}', this.checked)" />
-            <span>${it.label}</span>
-          </label>`;
-      }).join('');
+      document.getElementById('ssomaChecks').innerHTML = SSOMA_ITEMS.map(it => `
+        <label class="check-row" style="text-transform:none; font-weight:500; color:var(--text);">
+          <input type="checkbox" ${state.ssomaChecks[it.id] !== false ? 'checked' : ''} onchange="updSsomaCheck('${it.id}', this.checked)" />
+          <span>${it.label}</span>
+        </label>`).join('');
     }
     function updSsomaCheck(id, val) { state.ssomaChecks[id] = val; guardarTodo(false); }
 
     function actualizarAlertasSSOMA() {
       const escEnc = document.getElementById('escalaEncuesta').value;
-      document.getElementById('lblEncuesta').textContent = escEnc === '5'
-        ? 'Encuesta Satisfacción / 5 (Meta 4.5)'
-        : 'Encuesta Satisfacción / 7 (Meta 7.0)';
-
-      document.getElementById('wrapPsvDetalle').style.display =
-        document.getElementById('s_psvEstado').value === 'ACTIVADA' ? 'block' : 'none';
-
+      document.getElementById('lblEncuesta').textContent = escEnc === '5' ? 'Encuesta Satisfacción / 5 (Meta 4.5)' : 'Encuesta Satisfacción / 7 (Meta 7.0)';
+      document.getElementById('wrapPsvDetalle').style.display = document.getElementById('s_psvEstado').value === 'ACTIVADA' ? 'block' : 'none';
       const bar = document.getElementById('anphAlert');
-      bar.className = 'alert-bar';
-      bar.textContent = '';
-
+      bar.className = 'alert-bar'; bar.textContent = '';
       const hoy = new Date();
-      const revisar = [
-        { lbl: 'Anphoterol personal', val: document.getElementById('s_anphPersonal').value },
-        { lbl: 'Anphoterol 5 L', val: document.getElementById('s_anph5L').value }
-      ];
-      let msgs = [];
-      let isErr = false;
-      revisar.forEach(r => {
+      let msgs = [], isErr = false;
+      [{ lbl: 'Anphoterol personal', val: document.getElementById('s_anphPersonal').value }, { lbl: 'Anphoterol 5 L', val: document.getElementById('s_anph5L').value }].forEach(r => {
         if (!r.val) return;
         const [y, m] = r.val.split('-').map(Number);
-        const finMes = new Date(y, m, 0);
-        const dias = Math.ceil((finMes - hoy) / 86400000);
+        const dias = Math.ceil((new Date(y, m, 0) - hoy) / 86400000);
         if (dias < 0) { isErr = true; msgs.push(`🚨 ${r.lbl} VENCIDO (${r.val})`); }
-        else if (dias <= 60) { msgs.push(`⚠️ ${r.lbl} vence pronto (${r.val})`); }
+        else if (dias <= 60) msgs.push(`⚠️ ${r.lbl} vence pronto (${r.val})`);
       });
-      if (msgs.length) {
-        bar.textContent = msgs.join(' · ');
-        bar.className = 'alert-bar ' + (isErr ? 'err' : 'warn');
-      }
+      if (msgs.length) { bar.textContent = msgs.join(' · '); bar.className = 'alert-bar ' + (isErr ? 'err' : 'warn'); }
     }
 
-    /* ---------- BOYAS Y GANCHOS (F20) ---------- */
+    /* ---------- BOYAS F20 ---------- */
     function getFaseObj() {
       if (!state.boyas) state.boyas = { ANTES: createEmptyBoyaSet(), DESPUES: createEmptyBoyaSet() };
       if (!state.boyas[currentBoyaFase]) state.boyas[currentBoyaFase] = createEmptyBoyaSet();
       return state.boyas[currentBoyaFase];
     }
-
-    function cambiarFaseBoya(fase) {
-      currentBoyaFase = fase;
-      renderBoyasUI();
-    }
-
-    function updBoyaMeta(key, val) {
-      getFaseObj()[key] = val;
-      if (key === 'estado') renderBoyasUI();
-      guardarTodo(false);
-    }
-
+    function cambiarFaseBoya(fase) { currentBoyaFase = fase; renderBoyasUI(); }
+    function updBoyaMeta(key, val) { getFaseObj()[key] = val; if (key === 'estado') renderBoyasUI(); guardarTodo(false); }
     function copiarAntesADespues() {
       if (!confirm('¿Copiar todos los criterios, holguras y observaciones de ANTES hacia DESPUÉS?')) return;
       const copia = JSON.parse(JSON.stringify(state.boyas.ANTES));
-      copia.estado = 'REALIZADA';
-      copia.fecha = '';
-      copia.hora = '';
-      state.boyas.DESPUES = copia;
-      renderBoyasUI();
-      guardarTodo(true);
-      showToast('📋 Datos de ANTES copiados a DESPUÉS');
+      copia.estado = 'REALIZADA'; copia.fecha = ''; copia.hora = '';
+      state.boyas.DESPUES = copia; renderBoyasUI(); guardarTodo(true);
     }
-
-    function selectBoya(n) {
-      currentBoyaNum = n;
-      renderBoyasUI();
-    }
-
-    function updBoyaField(key, val) {
-      getFaseObj().boyas[currentBoyaNum][key] = val;
-      actualizarBadgesBoyas();
-      guardarTodo(false);
-    }
-
+    function selectBoya(n) { currentBoyaNum = n; renderBoyasUI(); }
+    function updBoyaField(key, val) { getFaseObj().boyas[currentBoyaNum][key] = val; actualizarBadgesBoyas(); guardarTodo(false); }
     function toggleCrit(idx) {
       const b = getFaseObj().boyas[currentBoyaNum];
       b.criterios[idx] = b.criterios[idx] === 'OK' ? 'OBS' : 'OK';
-      renderBoyasUI();
-      guardarTodo(false);
+      renderBoyasUI(); guardarTodo(false);
     }
-
-    function marcarTodosOk() {
-      const b = getFaseObj().boyas[currentBoyaNum];
-      b.criterios = CRITERIOS_BOYAS.map(() => 'OK');
-      renderBoyasUI();
-      guardarTodo(false);
-      showToast(`✅ Boya N.º ${currentBoyaNum}: todos OK`);
-    }
-
+    function marcarTodosOk() { getFaseObj().boyas[currentBoyaNum].criterios = CRITERIOS_BOYAS.map(() => 'OK'); renderBoyasUI(); guardarTodo(false); }
     function replicarAccionTodas() {
-      const f = getFaseObj();
-      const txt = f.boyas[currentBoyaNum].accion;
+      const f = getFaseObj(); const txt = f.boyas[currentBoyaNum].accion;
       ['1', '2', '3', '4'].forEach(n => f.boyas[n].accion = txt);
-      guardarTodo(true);
-      showToast('📋 Acción correctiva aplicada a las 4 boyas');
+      guardarTodo(true); showToast('📋 Acción aplicada a las 4 boyas');
     }
-
     function actualizarBadgesBoyas() {
       const f = getFaseObj();
       let maxH = 0;
-      ['1', '2', '3', '4'].forEach(n => {
-        const b = f.boyas[n];
-        maxH = Math.max(maxH, num(b.holgDer), num(b.holgIzq));
-      });
+      ['1', '2', '3', '4'].forEach(n => { maxH = Math.max(maxH, num(f.boyas[n].holgDer), num(f.boyas[n].holgIzq)); });
       const pill = document.getElementById('boyaMaxPill');
-      if (maxH > 0) {
-        pill.textContent = `Máx: ${maxH} / 52 mm`;
-        pill.className = 'pill ' + (maxH >= 52 ? 'err' : (maxH >= 42 ? 'warn' : 'ok'));
-      } else {
-        pill.textContent = 'Máx: -- / 52 mm';
-        pill.className = 'pill';
-      }
+      pill.textContent = maxH > 0 ? `Máx: ${maxH} / 52 mm` : 'Máx: -- / 52 mm';
+      pill.className = 'pill ' + (maxH >= 52 ? 'err' : (maxH >= 42 ? 'warn' : (maxH > 0 ? 'ok' : '')));
       const b = f.boyas[currentBoyaNum];
       const hPill = document.getElementById('holgStatus');
       if (hPill) {
@@ -1654,7 +1800,6 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         else { hPill.textContent = 'Límite: 52 mm'; hPill.className = 'pill'; }
       }
     }
-
     function renderBoyasUI() {
       const f = getFaseObj();
       document.getElementById('boyaFase').value = currentBoyaFase;
@@ -1664,264 +1809,435 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       document.getElementById('boyaSup').value = f.supervisor || '';
       document.getElementById('boyaApoyo').value = f.apoyo || '';
       document.getElementById('boyaNota').value = f.nota || '';
-
       document.getElementById('wrapBoyaNota').style.display = f.estado !== 'REALIZADA' ? 'block' : 'none';
       document.getElementById('wrapCopiarAntes').style.display = (currentBoyaFase === 'DESPUES' && f.estado === 'REALIZADA') ? 'block' : 'none';
       document.getElementById('boyaEditorWrap').style.display = f.estado === 'PENDIENTE' ? 'none' : 'block';
 
-      const tabsEl = document.getElementById('boyaTabs');
-      tabsEl.innerHTML = ['1', '2', '3', '4'].map(n => {
+      document.getElementById('boyaTabs').innerHTML = ['1', '2', '3', '4'].map(n => {
         const b = f.boyas[n];
         const obsCount = b.criterios.filter(c => c === 'OBS').length;
         const maxB = Math.max(num(b.holgDer), num(b.holgIzq));
         let cls = n === currentBoyaNum ? 'boya-btn active' : 'boya-btn';
-        if (maxB >= 52) cls += ' has-err';
-        else if (obsCount > 0) cls += ' has-obs';
+        if (maxB >= 52) cls += ' has-err'; else if (obsCount > 0) cls += ' has-obs';
         return `<button class="${cls}" onclick="selectBoya('${n}')">Boya ${n}${obsCount ? ' (' + obsCount + ')' : ''}</button>`;
       }).join('');
 
       const b = f.boyas[currentBoyaNum];
-      let html = `
+      document.getElementById('boyaDetalle').innerHTML = `
         <div class="item-box">
-          <div class="item-head">
-            <div class="item-title">Holguras Boya N.º ${currentBoyaNum} (mm)</div>
-            <span class="pill" id="holgStatus">Límite: 52 mm</span>
-          </div>
+          <div class="item-head"><div class="item-title">Holguras Boya N.º ${currentBoyaNum} (mm)</div><span class="pill" id="holgStatus">Límite: 52 mm</span></div>
           <div class="grid">
-            <div><label>Lado Derecho (mm)</label><input type="number" step="0.1" value="${esc(b.holgDer)}" oninput="updBoyaField('holgDer',this.value)" placeholder="Ej. 29" /></div>
-            <div><label>Lado Izquierdo (mm)</label><input type="number" step="0.1" value="${esc(b.holgIzq)}" oninput="updBoyaField('holgIzq',this.value)" placeholder="Ej. 42" /></div>
+            <div><label>Lado Derecho (mm)</label><input type="number" step="0.1" value="${esc(b.holgDer)}" oninput="updBoyaField('holgDer',this.value)" /></div>
+            <div><label>Lado Izquierdo (mm)</label><input type="number" step="0.1" value="${esc(b.holgIzq)}" oninput="updBoyaField('holgIzq',this.value)" /></div>
           </div>
         </div>
-
         <div class="item-box">
-          <div class="item-head">
-            <div class="item-title">Criterios de Inspección (17)</div>
-            <button class="btn btn-outline btn-sm" onclick="marcarTodosOk()">✓ Todos OK</button>
-          </div>
+          <div class="item-head"><div class="item-title">Criterios de Inspección (17)</div><button class="btn btn-outline btn-sm" onclick="marcarTodosOk()">✓ Todos OK</button></div>
           ${CRITERIOS_BOYAS.map((c, idx) => {
         const st = b.criterios[idx] || 'OK';
-        return `
-              <div class="crit-row">
-                <span><small style="color:var(--muted);font-weight:700;">[${c.grp}]</small> ${c.label}</span>
-                <button class="crit-toggle ${st === 'OK' ? 'ok' : 'obs'}" onclick="toggleCrit(${idx})">${st}</button>
-              </div>`;
+        return `<div class="crit-row"><span><small style="color:var(--muted);font-weight:700;">[${c.grp}]</small> ${c.label}</span><button class="crit-toggle ${st === 'OK' ? 'ok' : 'obs'}" onclick="toggleCrit(${idx})">${st}</button></div>`;
       }).join('')}
         </div>
-
         <div class="item-box">
-          <label>Observaciones / Comentarios (Boya N.º ${currentBoyaNum})</label>
-          <textarea rows="2" oninput="updBoyaField('obs',this.value)" placeholder="Ej. Gancho derecho presenta rigidez lateral...">${esc(b.obs)}</textarea>
+          <label>Observaciones (Boya N.º ${currentBoyaNum})</label>
+          <textarea rows="2" oninput="updBoyaField('obs',this.value)">${esc(b.obs)}</textarea>
           <label style="margin-top:8px;">Acción Correctiva Tomada</label>
-          <textarea rows="2" oninput="updBoyaField('accion',this.value)" placeholder="Ej. Reparación en mantenimiento anual fecha tentativa...">${esc(b.accion)}</textarea>
-          <button class="btn btn-outline btn-sm" style="margin-top:8px; width:100%;" onclick="replicarAccionTodas()">Aplicar esta acción correctiva a las 4 boyas</button>
-        </div>
-      `;
-      document.getElementById('boyaDetalle').innerHTML = html;
+          <textarea rows="2" oninput="updBoyaField('accion',this.value)">${esc(b.accion)}</textarea>
+          <button class="btn btn-outline btn-sm" style="margin-top:8px; width:100%;" onclick="replicarAccionTodas()">Aplicar acción correctiva a las 4 boyas</button>
+        </div>`;
       actualizarBadgesBoyas();
     }
 
-    /* ---------- REGISTRO FOTOGRAFICO ---------- */
+    /* ---------- FOTOS Y SAP ---------- */
     function compressAndStamp(file, applyWatermark, cb) {
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxW = 800;
-          const scale = Math.min(1, maxW / img.width);
+          const maxW = 800, scale = Math.min(1, maxW / img.width);
           const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
+          canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
           if (applyWatermark) {
-            const now = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            const fechaStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-            const buque = document.getElementById('buque').value.trim() || 'Terminal Mina Justa';
-            const line1 = `${fechaStr} · ${buque}`;
+            const now = new Date(), pad = n => String(n).padStart(2, '0');
+            const line1 = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())} · ${document.getElementById('buque').value.trim() || 'Mina Justa'}`;
             const line2 = 'San Juan de Marcona · Nasca, Ica';
-
             const fs = Math.max(12, Math.round(canvas.width * 0.022));
             ctx.font = `700 ${fs}px sans-serif`;
-            const w1 = ctx.measureText(line1).width;
-            const w2 = ctx.measureText(line2).width;
-            const boxW = Math.max(w1, w2) + 20;
-            const boxH = fs * 2.7 + 12;
-            const x = canvas.width - boxW - 10;
-            const y = canvas.height - boxH - 10;
-
-            ctx.fillStyle = 'rgba(15, 39, 59, 0.72)';
-            ctx.fillRect(x, y, boxW, boxH);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(line1, x + 10, y + fs + 6);
-            ctx.fillStyle = '#dbeafe';
-            ctx.font = `600 ${Math.round(fs * 0.88)}px sans-serif`;
+            const boxW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 20;
+            const boxH = fs * 2.7 + 12, x = canvas.width - boxW - 10, y = canvas.height - boxH - 10;
+            ctx.fillStyle = 'rgba(15,39,59,0.72)'; ctx.fillRect(x, y, boxW, boxH);
+            ctx.fillStyle = '#fff'; ctx.fillText(line1, x + 10, y + fs + 6);
+            ctx.fillStyle = '#dbeafe'; ctx.font = `600 ${Math.round(fs * 0.88)}px sans-serif`;
             ctx.fillText(line2, x + 10, y + fs * 2.2 + 8);
           }
-
           cb(canvas.toDataURL('image/jpeg', 0.68));
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     }
-
     function renderFotos() {
-      const cont = document.getElementById('fotosList');
-      cont.innerHTML = state.fotos.map((f, i) => `
+      document.getElementById('fotosList').innerHTML = state.fotos.map((f, i) => `
         <div class="item-box">
           <div class="item-head">
             <div class="item-title">FIGURA ${i + 1}</div>
             <div style="display:flex;gap:6px;align-items:center;">
               <span class="pill ${f.dataUrl ? 'ok' : ''}">${f.dataUrl ? 'Cargada' : 'Vacía'}</span>
-              ${f.dataUrl ? `<button class="btn btn-outline btn-sm" onclick="clearFoto(${i})">Quitar img</button>` : ''}
+              ${f.dataUrl ? `<button class="btn btn-outline btn-sm" onclick="clearFoto(${i})">Quitar</button>` : ''}
               ${i >= 6 ? `<button class="btn btn-danger btn-sm" onclick="delFoto(${i})">✕</button>` : ''}
             </div>
           </div>
           <label>Título de la figura</label>
-          <input value="${esc(f.titulo)}" oninput="updFotoTitulo(${i}, this.value)" style="margin-bottom:8px;" />
-          <input type="file" accept="image/*" onchange="handleFotoUpload(${i}, this)" />
-          ${f.dataUrl ? `<div class="photo-preview"><img src="${f.dataUrl}" alt="Figura ${i + 1}" /></div>` : ''}
-        </div>
-      `).join('');
+          <input value="${esc(f.titulo)}" oninput="updFotoTitulo(${i},this.value)" style="margin-bottom:8px;" />
+          <input type="file" accept="image/*" onchange="handleFotoUpload(${i},this)" />
+          ${f.dataUrl ? `<div class="photo-preview"><img src="${f.dataUrl}" alt="Fig ${i + 1}" /></div>` : ''}
+        </div>`).join('');
     }
-
     function updFotoTitulo(i, val) { state.fotos[i].titulo = val; guardarTodo(false); }
     function addFoto() { state.fotos.push({ titulo: 'Evidencia adicional de operación', dataUrl: '' }); renderFotos(); guardarTodo(false); }
     function clearFoto(i) { state.fotos[i].dataUrl = ''; renderFotos(); guardarTodo(false); }
     function delFoto(i) { state.fotos.splice(i, 1); renderFotos(); guardarTodo(false); }
     function handleFotoUpload(i, input) {
-      const file = input.files[0];
-      if (!file) return;
-      const wm = document.getElementById('chkWatermark').checked;
-      compressAndStamp(file, wm, (dataUrl) => {
-        state.fotos[i].dataUrl = dataUrl;
-        renderFotos();
-        guardarTodo(true);
-      });
+      const file = input.files[0]; if (!file) return;
+      compressAndStamp(file, document.getElementById('chkWatermark').checked, (dataUrl) => { state.fotos[i].dataUrl = dataUrl; renderFotos(); guardarTodo(true); });
     }
 
-    /* ---------- SAP ---------- */
     function renderSapUI() {
       document.getElementById('sap_activo').checked = !!state.sapActivo;
       document.getElementById('sapFieldsWrap').style.display = state.sapActivo ? 'block' : 'none';
-      const wrap = document.getElementById('sapPreviewWrap');
-      wrap.innerHTML = state.sapImg
-        ? `<div class="photo-preview" style="margin-top:8px;"><img src="${state.sapImg}" alt="Captura SAP" /></div>
-           <button class="btn btn-danger btn-sm" style="margin-top:6px;" onclick="clearSapImg()">Quitar captura</button>`
-        : '';
+      document.getElementById('sapPreviewWrap').innerHTML = state.sapImg
+        ? `<div class="photo-preview" style="margin-top:8px;"><img src="${state.sapImg}" alt="SAP" /></div><button class="btn btn-danger btn-sm" style="margin-top:6px;" onclick="clearSapImg()">Quitar captura</button>` : '';
     }
     function clearSapImg() { state.sapImg = ''; renderSapUI(); guardarTodo(false); }
-
-    document.getElementById('sap_activo').addEventListener('change', (e) => {
-      state.sapActivo = e.target.checked;
-      renderSapUI();
-      guardarTodo(false);
-    });
+    document.getElementById('sap_activo').addEventListener('change', (e) => { state.sapActivo = e.target.checked; renderSapUI(); guardarTodo(false); });
     document.getElementById('sapImgInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      compressAndStamp(file, false, (dataUrl) => {
-        state.sapImg = dataUrl;
-        renderSapUI();
-        guardarTodo(true);
-      });
+      const file = e.target.files[0]; if (!file) return;
+      compressAndStamp(file, false, (dataUrl) => { state.sapImg = dataUrl; renderSapUI(); guardarTodo(true); });
     });
 
-    /* ---------- CALCULOS Y KPIS ---------- */
-    function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    /* ---------- APN EDITOR ---------- */
+    function renderApnEditor() {
+      const cont = document.getElementById('apnEditorList');
+      cont.innerHTML = apnData.map((r, i) => `
+        <div class="apn-row">
+          <span style="font-weight:700;color:var(--navy);">${r.mes}</span>
+          <input type="number" min="0" value="${r.naves}" onchange="updApn(${i},'naves',this.value)" />
+          <input type="number" step="0.001" value="${r.tm}" onchange="updApn(${i},'tm',this.value)" />
+        </div>`).join('');
+      const totN = apnData.reduce((s, x) => s + num(x.naves), 0);
+      const totT = apnData.reduce((s, x) => s + num(x.tm), 0);
+      document.getElementById('apnTotalTxt').textContent = `Total anual acumulado: ${totN} naves · ${totT.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} TM`;
+    }
+    function updApn(i, k, val) {
+      apnData[i][k] = num(val);
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      settings.apnData = apnData;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      renderApnEditor();
+    }
+    function sumarNaveActualAPN() {
+      const calc = computeAll();
+      const fechaRef = document.getElementById('h_nor').value || document.getElementById('fechaInforme').value;
+      if (!fechaRef || calc.totalRec <= 0) { showToast('⚠️ Ingresa arribo (NOR) y recibido en tanques primero'); return; }
+      const mIdx = new Date(fechaRef).getMonth();
+      if (!confirm(`¿Sumar +1 nave y +${calc.totalRec.toFixed(3)} TM a ${apnData[mIdx].mes}?`)) return;
+      apnData[mIdx].naves = num(apnData[mIdx].naves) + 1;
+      apnData[mIdx].tm = +(num(apnData[mIdx].tm) + calc.totalRec).toFixed(3);
+      updApn(mIdx, 'tm', apnData[mIdx].tm);
+      showToast(`✅ Sumado a ${apnData[mIdx].mes}`);
+    }
 
-    function recalcular() {
+    /* ---------- SINCRONIZAR FECHAS LIQUIDACION ---------- */
+    function sincronizarFechasLiquidacion() {
       const hNor = document.getElementById('h_nor').value;
-      const hLp = document.getElementById('h_lp').value;
-      const hIniAm = document.getElementById('h_iniAmarre').value;
       const hFinAm = document.getElementById('h_finAmarre').value;
-      const hIniDesc = document.getElementById('h_iniDescarga').value;
-      const hFinDesc = document.getElementById('h_finDescarga').value;
       const hDescon = document.getElementById('h_desconexion').value;
-      const hIniDesam = document.getElementById('h_iniDesamarre').value;
       const hFinDesam = document.getElementById('h_finDesamarre').value;
-      const hZarpe = document.getElementById('h_zarpe').value;
+      const op3 = state.actividades.op3;
+      const op8 = state.actividades.op8;
+
+      if (hNor) document.getElementById('f_sbIni').value = hNor;
+      if (hDescon || hFinDesam) document.getElementById('f_sbFin').value = hDescon || hFinDesam;
+
+      const lanIni = hFinAm || hNor;
+      const lanFin = (op8 && op8.ini) || hDescon;
+      if (lanIni) document.getElementById('f_lanIni').value = lanIni;
+      if (lanFin) document.getElementById('f_lanFin').value = lanFin;
+      const lanHrs = diffHours(lanIni, lanFin);
+      if (lanHrs !== null) {
+        const fullD = Math.floor(lanHrs / 24);
+        const rem = lanHrs % 24;
+        if (rem > 12) { document.getElementById('f_lanDias').value = fullD + 1; document.getElementById('f_lanExc').value = 0; }
+        else { document.getElementById('f_lanDias').value = fullD; document.getElementById('f_lanExc').value = rem.toFixed(2); }
+      }
+
+      const manIni = (op3 && op3.fin) || document.getElementById('h_iniDescarga').value;
+      const manFin = (op8 && op8.ini) || hDescon;
+      if (manIni) document.getElementById('f_manIni').value = manIni;
+      if (manFin) document.getElementById('f_manFin').value = manFin;
+
+      guardarTodo(true);
+      showToast('🔗 Fechas de liquidación sincronizadas con esta nave');
+    }
+
+    /* ---------- MOTOR DE CALCULOS UNIFICADO ---------- */
+    function computeAll() {
+      const g = id => (document.getElementById(id) ? document.getElementById(id).value : '');
+      const hNor = g('h_nor'), hLp = g('h_lp'), hPob = g('h_pob'),
+        hIniAm = g('h_iniAmarre'), hFinAm = g('h_finAmarre'),
+        hIniDesc = g('h_iniDescarga'), hFinDesc = g('h_finDescarga'),
+        hDescon = g('h_desconexion'), hIniDesam = g('h_iniDesamarre'),
+        hFinDesam = g('h_finDesamarre'), hZarpe = g('h_zarpe');
 
       const estadia = diffHours(hNor, hZarpe);
       const amarre = diffHours(hIniAm, hFinAm);
       const desamarre = diffHours(hIniDesam, hFinDesam);
       const descBruta = diffHours(hIniDesc, hFinDesc);
 
-      let paradasDesc = 0;
-      state.paradas.forEach(p => {
-        if (p.tipo === 'DESCARGA') {
-          const d = diffHours(p.ini, p.fin);
-          if (d !== null) paradasDesc += d;
-        }
+      let paradasDesc = 0, impHoras = 0;
+      const paradasCalc = state.paradas.map(p => {
+        const hrs = diffHours(p.ini, p.fin) || 0;
+        const pct = num(p.imputablePct);
+        const diasImp = (hrs * (pct / 100)) / 24;
+        if (p.tipo === 'DESCARGA') paradasDesc += hrs;
+        impHoras += hrs * (pct / 100);
+        return { ...p, hrs, diasImp };
       });
       const hrsNetas = descBruta !== null ? Math.max(0, descBruta - paradasDesc) : null;
 
-      document.getElementById('kpiEstadia').textContent = estadia !== null ? estadia.toFixed(2) + ' h' : '-- h';
-      document.getElementById('kpiAmarre').textContent = amarre !== null ? amarre.toFixed(2) + ' h' : '-- h';
-      document.getElementById('kpiDesamarre').textContent = desamarre !== null ? desamarre.toFixed(2) + ' h' : '-- h';
-      document.getElementById('kpiHrsNetas').textContent = 'Neto: ' + (hrsNetas !== null ? hrsNetas.toFixed(2) + ' h' : '--');
-
+      // Tanques
       let totalRec = 0;
+      const tankDetails = {};
       TANKS.forEach(id => {
-        const t = state.tanques[id];
+        const t = state.tanques[id] || { iniTon: '', iniPct: '', finTon: '', finPct: '' };
         const rec = (t.finTon !== '' && t.iniTon !== '') ? (num(t.finTon) - num(t.iniTon)) : 0;
         totalRec += rec;
+        tankDetails[id] = { ...t, rec };
+      });
+      const auxRec = num(g('tk_receptor')), auxEnt = num(g('tk_enterrado')), auxDes = num(g('tk_desgas'));
+      totalRec += auxRec + auxEnt + auxDes;
+      const tonBL = num(g('tonBL'));
+      const difBL = (tonBL > 0 && totalRec > 0) ? (totalRec - tonBL) : null;
+      const difPct = (difBL !== null && tonBL > 0) ? (difBL / tonBL) * 100 : null;
+
+      // KPIs
+      const base = g('kpiBase') || 'TERMINAL';
+      const tonBase = (base === 'BL' && tonBL > 0) ? tonBL : totalRec;
+      const hrsNorDescon = diffHours(hNor, hDescon);
+      const hrsFlujo = base === 'BL' ? diffHours(hLp, hIniDesam) : diffHours(hLp, hFinDesam);
+      const ratio = (tonBase > 0 && hrsNorDescon > 0) ? (tonBase / hrsNorDescon) : null;
+      const flujo = (tonBase > 0 && hrsFlujo > 0) ? (tonBase / hrsFlujo) : null;
+      const ratioContrMeta = num(g('ratioContrato')) || 345;
+      const metaEncuesta = g('escalaEncuesta') === '5' ? 4.5 : 7.0;
+
+      // Sobreestadía
+      const opBrutaDias = hrsNorDescon !== null ? hrsNorDescon / 24 : 0;
+      const descTipo = g('f_descuentoTipo') || 'AMARRE_NOR';
+      let descPreDias = 0;
+      if (descTipo === 'NOR_PLUS_6') descPreDias = 0.25;
+      else if (descTipo === 'AMARRE_NOR') descPreDias = (diffHours(hNor, hFinAm) || 0) / 24;
+      else if (descTipo === 'AMARRE_POB') descPreDias = (diffHours(hPob, hFinAm) || 0) / 24;
+
+      const opNetaDias = Math.max(0, opBrutaDias - descPreDias);
+      const ldDias = (tonBL > 0 && ratioContrMeta > 0) ? (tonBL / (ratioContrMeta * 24)) : 0;
+      const sobDias = Math.max(0, opNetaDias - ldDias);
+      const tarifaSob = num(g('f_tarifaSob'));
+      const sobBrutoUsd = sobDias * tarifaSob;
+      const impDias = impHoras / 24;
+      const impUsd = impDias * tarifaSob;
+      const pagoFinalUsd = Math.max(0, sobBrutoUsd - impUsd);
+
+      const sobreestadia = {
+        opBrutaDias, descTipo, descPreDias, opNetaDias, ldDias, sobDias,
+        tarifaSob, sobBrutoUsd, impDias, impUsd, pagoFinalUsd, paradasCalc
+      };
+
+      // Liquidación Portuaria
+      const subRem = num(g('f_remCant')) * num(g('f_remTar'));
+      const subGav = num(g('f_gavCant')) * num(g('f_gavTar'));
+      const subPrac = num(g('f_pracCant')) * num(g('f_pracTar'));
+      const subSbRem = num(g('f_sbRemDias')) * 3000;
+      const subSbPrac = num(g('f_sbPracDias')) * 400;
+      const subLancha = num(g('f_lanDias')) * 1200 + num(g('f_lanExc')) * 50;
+      const totalSSPC = subRem + subGav + subPrac + subSbRem + subSbPrac + subLancha;
+
+      const subDesp = num(g('f_despCant')) * num(g('f_despTar'));
+      const subCon = num(g('f_conCant')) * num(g('f_conTar'));
+      const manHrs = diffHours(g('f_manIni'), g('f_manFin')) || 0;
+      const subMan = manHrs * num(g('f_manTar'));
+      const totalMCB = subDesp + subCon + subMan;
+
+      const liquidacion = {
+        subRem, subGav, subPrac, subSbRem, subSbPrac, subLancha, totalSSPC,
+        subDesp, subCon, manHrs, subMan, totalMCB, totalPuerto: totalSSPC + totalMCB
+      };
+
+      // Pre-validación anti-errores
+      const warnings = [];
+      if (!g('buque').trim()) warnings.push({ lvl: 'err', txt: 'Falta el nombre de la embarcación en General.' });
+      if (!g('opNumero').trim()) warnings.push({ lvl: 'warn', txt: 'Falta el N.º de Operación.' });
+      if (g('fechaInforme') && hZarpe) {
+        if (new Date(g('fechaInforme') + 'T23:59') < new Date(hZarpe)) {
+          warnings.push({ lvl: 'err', txt: 'La Fecha del Informe es anterior al zarpe del buque (revisa posible mes incorrecto).' });
+        }
+      }
+      if (estadia === null) warnings.push({ lvl: 'warn', txt: 'Faltan fechas de NOR o Zarpe para calcular la estadía total.' });
+      TANKS.forEach(id => {
+        if (tankDetails[id].rec < 0) warnings.push({ lvl: 'err', txt: `Tanque ${id} tiene recibido negativo (${tankDetails[id].rec.toFixed(3)} TM).` });
+        if (num(tankDetails[id].finPct) >= 98) warnings.push({ lvl: 'warn', txt: `Tanque ${id} superó el 98% de llenado (${tankDetails[id].finPct}%).` });
+      });
+      if (tonBL <= 0) warnings.push({ lvl: 'warn', txt: 'No se registró Tonelaje BL (Bureau Veritas); la sobreestadía y conciliación estarán incompletas.' });
+      if (flujo !== null && flujo < 200) warnings.push({ lvl: 'warn', txt: `Flujo de descarga (${flujo.toFixed(2)} Ton/h) está por debajo de la meta (200 Ton/h).` });
+
+      // Chequeo fechas de liquidación vs estadía de nave
+      if (hNor && hZarpe) {
+        const minOk = new Date(hNor).getTime() - 48 * 3600000;
+        const maxOk = new Date(hZarpe).getTime() + 48 * 3600000;
+        [['Stand-by', g('f_sbIni')], ['Lancha Op.', g('f_lanIni')], ['Maniobristas', g('f_manIni')]].forEach(([lbl, dt]) => {
+          if (!dt) return;
+          const ts = new Date(dt).getTime();
+          if (ts < minOk || ts > maxOk) warnings.push({ lvl: 'err', txt: `Fecha de ${lbl} en Liquidación (${dt.slice(0, 10)}) está fuera del rango de estadía de este buque.` });
+        });
+      }
+
+      // Holguras boyas
+      ['ANTES', 'DESPUES'].forEach(f => {
+        const obj = state.boyas && state.boyas[f];
+        if (!obj || obj.estado === 'PENDIENTE') return;
+        ['1', '2', '3', '4'].forEach(n => {
+          const m = Math.max(num(obj.boyas[n].holgDer), num(obj.boyas[n].holgIzq));
+          if (m >= 52) warnings.push({ lvl: 'err', txt: `Boya N.º ${n} (${f}) excede la holgura máxima de 52 mm (${m} mm).` });
+        });
+      });
+
+      const fotosCargadas = state.fotos.filter(f => f.dataUrl).length;
+      if (fotosCargadas === 0) warnings.push({ lvl: 'warn', txt: 'No has cargado fotos en Anexo 1 (el informe saldrá sin registro fotográfico).' });
+
+      return {
+        estadia, amarre, desamarre, descBruta, paradasDesc, hrsNetas,
+        tankDetails, auxRec, auxEnt, auxDes, totalRec, tonBL, difBL, difPct,
+        base, ratio, flujo, ratioContrMeta, metaEncuesta,
+        sobreestadia, liquidacion, warnings
+      };
+    }
+
+    function recalcular() {
+      const c = computeAll();
+      document.getElementById('kpiEstadia').textContent = c.estadia !== null ? c.estadia.toFixed(2) + ' h' : '-- h';
+      document.getElementById('kpiAmarre').textContent = c.amarre !== null ? c.amarre.toFixed(2) + ' h' : '-- h';
+      document.getElementById('kpiDesamarre').textContent = c.desamarre !== null ? c.desamarre.toFixed(2) + ' h' : '-- h';
+      document.getElementById('kpiHrsNetas').textContent = 'Neto: ' + (c.hrsNetas !== null ? c.hrsNetas.toFixed(2) + ' h' : '--');
+
+      TANKS.forEach(id => {
+        const d = c.tankDetails[id];
         const pill = document.getElementById('tkrec_' + id);
         const card = document.getElementById('tkcard_' + id);
         if (pill && card) {
-          const pctFin = num(t.finPct);
-          pill.textContent = `Recibido: ${rec.toFixed(3)} TM`;
-          if (rec < 0) { pill.className = 'pill err'; card.className = 'tank-card alert'; }
-          else if (pctFin >= 98) { pill.className = 'pill warn'; card.className = 'tank-card alert'; }
-          else { pill.className = 'pill ' + (rec > 0 ? 'ok' : ''); card.className = 'tank-card'; }
+          pill.textContent = `Recibido: ${d.rec.toFixed(3)} TM`;
+          if (d.rec < 0) { pill.className = 'pill err'; card.className = 'tank-card alert'; }
+          else if (num(d.finPct) >= 98) { pill.className = 'pill warn'; card.className = 'tank-card alert'; }
+          else { pill.className = 'pill ' + (d.rec > 0 ? 'ok' : ''); card.className = 'tank-card'; }
         }
       });
 
-      totalRec += num(document.getElementById('tk_receptor').value)
-        + num(document.getElementById('tk_enterrado').value)
-        + num(document.getElementById('tk_desgas').value);
-
-      const tonBL = num(document.getElementById('tonBL').value);
-      document.getElementById('tonRecAuto').value = totalRec.toFixed(3);
-      document.getElementById('kpiTotalRec').textContent = totalRec.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-
-      if (tonBL > 0 && totalRec > 0) {
-        const dif = totalRec - tonBL;
-        const pct = (dif / tonBL) * 100;
-        const sign = dif >= 0 ? '+' : '';
-        document.getElementById('difBLAuto').value = `${sign}${dif.toFixed(3)}`;
-        document.getElementById('difPctAuto').value = `${sign}${pct.toFixed(2)}%`;
-        document.getElementById('kpiDifBL').textContent = `BL: ${sign}${pct.toFixed(2)}%`;
+      document.getElementById('tonRecAuto').value = c.totalRec.toFixed(3);
+      document.getElementById('kpiTotalRec').textContent = c.totalRec.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      if (c.difBL !== null) {
+        const sign = c.difBL >= 0 ? '+' : '';
+        document.getElementById('difBLAuto').value = `${sign}${c.difBL.toFixed(3)}`;
+        document.getElementById('difPctAuto').value = `${sign}${c.difPct.toFixed(2)}%`;
+        document.getElementById('kpiDifBL').textContent = `BL: ${sign}${c.difPct.toFixed(2)}%`;
       } else {
         document.getElementById('difBLAuto').value = '--';
         document.getElementById('difPctAuto').value = '--';
         document.getElementById('kpiDifBL').textContent = 'Dif BL: --';
       }
 
-      const base = document.getElementById('kpiBase').value;
-      const tonBase = (base === 'BL' && tonBL > 0) ? tonBL : totalRec;
-      const hrsNorDescon = diffHours(hNor, hDescon);
-      const hrsFlujo = (base === 'BL') ? diffHours(hLp, hIniDesam) : diffHours(hLp, hFinDesam);
-
-      const ratio = (tonBase > 0 && hrsNorDescon > 0) ? (tonBase / hrsNorDescon) : null;
-      const flujo = (tonBase > 0 && hrsFlujo > 0) ? (tonBase / hrsFlujo) : null;
-
-      document.getElementById('kpiRatio').textContent = ratio !== null ? ratio.toFixed(2) : '--';
-      document.getElementById('kpiFlujo').textContent = flujo !== null ? flujo.toFixed(2) : '--';
-      document.getElementById('boxFlujo').className = 'kpi-box ' + (flujo === null ? '' : (flujo >= 200 ? 'ok' : 'err'));
-      document.getElementById('kpiFormulaHint').textContent = base === 'BL'
+      document.getElementById('kpiRatio').textContent = c.ratio !== null ? c.ratio.toFixed(2) : '--';
+      document.getElementById('kpiFlujo').textContent = c.flujo !== null ? c.flujo.toFixed(2) : '--';
+      document.getElementById('boxFlujo').className = 'kpi-box ' + (c.flujo === null ? '' : (c.flujo >= 200 ? 'ok' : 'err'));
+      document.getElementById('kpiFormulaHint').textContent = c.base === 'BL'
         ? 'Base activa: Tonelaje BL · Flujo = BL / (Inicio Desamarre - LP).'
         : 'Base activa: Recibido Terminal · Flujo = Terminal / (Fin Desamarre - LP).';
+
+      // Finanzas UI
+      const s = c.sobreestadia, l = c.liquidacion;
+      document.getElementById('kpiSobDias').textContent = s.sobDias.toFixed(2) + ' d';
+      document.getElementById('kpiLdDias').textContent = `Plancha: ${s.ldDias.toFixed(2)} d`;
+      document.getElementById('kpiSobBruto').textContent = fmtMoney(s.sobBrutoUsd);
+      document.getElementById('kpiSobDesc').textContent = `Desc: -${fmtMoney(s.impUsd)}`;
+      document.getElementById('kpiSobFinal').textContent = fmtMoney(s.pagoFinalUsd);
+      document.getElementById('sob_bruta').value = s.opBrutaDias.toFixed(2) + ' días';
+      document.getElementById('sob_descPre').value = s.descPreDias.toFixed(2) + ' días';
+      document.getElementById('sob_neta').value = s.opNetaDias.toFixed(2) + ' días';
+      document.getElementById('sob_ld').value = s.ldDias.toFixed(2) + ' días';
+      document.getElementById('sob_impDias').value = s.impDias.toFixed(2) + ' días';
+      document.getElementById('sob_impUsd').value = '-' + fmtMoney(s.impUsd);
+
+      document.getElementById('kpiLiqSSPC').textContent = fmtMoney(l.totalSSPC);
+      document.getElementById('kpiLiqMCB').textContent = fmtMoney(l.totalMCB);
+      document.getElementById('kpiLiqTotal').textContent = fmtMoney(l.totalPuerto);
+      document.getElementById('pillStandby').textContent = fmtMoney(l.subSbRem + l.subSbPrac);
+      document.getElementById('pillLancha').textContent = fmtMoney(l.subLancha);
+      document.getElementById('f_manHrsAuto').value = `${l.manHrs.toFixed(2)} h (${fmtMoney(l.subMan)})`;
     }
 
+    function renderValidador() {
+      const c = computeAll();
+      const errs = c.warnings.filter(w => w.lvl === 'err').length;
+      const warns = c.warnings.filter(w => w.lvl === 'warn').length;
+      const pill = document.getElementById('valSummaryPill');
+      if (errs > 0) { pill.textContent = `${errs} error(es) · ${warns} alerta(s)`; pill.className = 'pill err'; }
+      else if (warns > 0) { pill.textContent = `${warns} alerta(s)`; pill.className = 'pill warn'; }
+      else { pill.textContent = 'Todo validado OK'; pill.className = 'pill ok'; }
+
+      const list = document.getElementById('valList');
+      if (!c.warnings.length) {
+        list.innerHTML = `<div class="val-item ok">✅ No se detectaron inconsistencias de fechas, tanques, holguras ni liquidación. Listo para emitir el PDF.</div>`;
+      } else {
+        list.innerHTML = c.warnings.map(w => `<div class="val-item ${w.lvl}">${w.lvl === 'err' ? '🚨' : '⚠️'} <span>${esc(w.txt)}</span></div>`).join('');
+      }
+    }
+
+    /* ---------- GRAFICAS EN VIVO (USA CONFIG DE report-pdf.js) ---------- */
+    function renderLiveCharts() {
+      if (typeof window.buildChartConfigs !== 'function' || typeof Chart === 'undefined') return;
+      const payload = window.getReportPayload();
+      const cfgs = window.buildChartConfigs(payload, false);
+      const map = { chEstadia: 'estadia', chTanques: 'tanques', chFlujo: 'flujo', chBoyas: 'boyas', chFinanzas: 'finanzas', chApn: 'apn' };
+      Object.entries(map).forEach(([canvasId, key]) => {
+        const el = document.getElementById(canvasId);
+        if (!el) return;
+        if (liveCharts[key]) { liveCharts[key].destroy(); }
+        liveCharts[key] = new Chart(el.getContext('2d'), cfgs[key]);
+      });
+    }
+
+    /* ---------- PAYLOAD UNIFICADO PARA PDF Y PASO 5 ---------- */
+    window.getReportPayload = function () {
+      const fields = {};
+      SIMPLE_FIELDS.forEach(id => { const el = document.getElementById(id); fields[id] = el ? el.value : ''; });
+      const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      settings.kpiBase = document.getElementById('kpiBase').value;
+      settings.escalaEncuesta = document.getElementById('escalaEncuesta').value;
+      settings.apnData = apnData;
+      return {
+        fields,
+        settings,
+        state: JSON.parse(JSON.stringify(state)),
+        defs: { ACTIVIDADES_DEF, SSOMA_ITEMS, CRITERIOS_BOYAS },
+        calc: computeAll()
+      };
+    };
+
+    /* ---------- PERSISTENCIA ---------- */
     function actualizarCabecera() {
       const buque = document.getElementById('buque').value.trim() || 'Nueva Operación H₂SO₄';
       const op = document.getElementById('opNumero').value.trim();
       const tipo = document.getElementById('tipoOperacion').value;
       const estado = document.getElementById('estadoInforme').value;
-
       document.getElementById('hdrBuque').textContent = op ? `Op. ${op} · ${buque}` : buque;
       document.getElementById('hdrMeta').textContent = `${tipo} · Guardado local automático`;
       const badge = document.getElementById('hdrBadge');
@@ -1931,21 +2247,18 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
 
     function actualizarUsoMemoria() {
       const bytes = (localStorage.getItem(STORAGE_KEY) || '').length + (localStorage.getItem(SETTINGS_KEY) || '').length;
-      const kb = (bytes / 1024).toFixed(1);
       const el = document.getElementById('storageUsageTxt');
-      if (el) el.textContent = `Espacio local usado: ${kb} KB de ~5,000 KB disponibles.`;
+      if (el) el.textContent = `Espacio local usado: ${(bytes / 1024).toFixed(1)} KB de ~5,000 KB disponibles.`;
     }
 
     function guardarTodo(notificar = false) {
       const payload = { fields: {}, state };
-      SIMPLE_FIELDS.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) payload.fields[id] = el.value;
-      });
+      SIMPLE_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) payload.fields[id] = el.value; });
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
         AJUSTES_FIELDS.forEach(id => settings[id] = document.getElementById(id).value);
+        settings.apnData = apnData;
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
         if (notificar) showToast('✅ Avance guardado en el dispositivo');
       } catch (err) {
@@ -1954,15 +2267,13 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       actualizarCabecera();
       recalcular();
       actualizarAlertasSSOMA();
-      actualizarUsoMemoria();
     }
 
     function cargarTodo() {
       const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-      AJUSTES_FIELDS.forEach(id => {
-        if (settings[id] !== undefined) document.getElementById(id).value = settings[id];
-      });
+      AJUSTES_FIELDS.forEach(id => { if (settings[id] !== undefined) document.getElementById(id).value = settings[id]; });
       if (settings.logoDataUrl) aplicarLogo(settings.logoDataUrl);
+      if (Array.isArray(settings.apnData) && settings.apnData.length === 12) apnData = settings.apnData;
 
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       const def = createDefaultState();
@@ -1973,8 +2284,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         });
         if (saved.state) {
           state = {
-            ...def,
-            ...saved.state,
+            ...def, ...saved.state,
             tanques: saved.state.tanques || def.tanques,
             ssomaChecks: { ...def.ssomaChecks, ...(saved.state.ssomaChecks || {}) },
             boyas: saved.state.boyas || def.boyas,
@@ -1986,39 +2296,26 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         document.getElementById('fechaInforme').value = new Date().toISOString().slice(0, 10);
       }
 
-      renderActividades();
-      renderPruebas();
-      renderParadas();
-      renderTanques();
-      renderSsomaChecks();
-      renderBoyasUI();
-      renderFotos();
-      renderSapUI();
-      actualizarCabecera();
-      recalcular();
-      actualizarAlertasSSOMA();
-      actualizarUsoMemoria();
+      renderActividades(); renderPruebas(); renderParadas(); renderTanques();
+      renderSsomaChecks(); renderBoyasUI(); renderFotos(); renderSapUI();
+      actualizarCabecera(); recalcular(); actualizarAlertasSSOMA();
     }
 
     function aplicarLogo(dataUrl) {
       const hdr = document.getElementById('headerLogo');
-      hdr.src = dataUrl;
-      hdr.style.display = 'block';
-      document.getElementById('logoPreviewBox').innerHTML = `<img src="${dataUrl}" alt="Logo cargado" />`;
+      hdr.src = dataUrl; hdr.style.display = 'block';
+      document.getElementById('logoPreviewBox').innerHTML = `<img src="${dataUrl}" alt="Logo" />`;
     }
 
     document.getElementById('logoInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxW = 480;
-          const scale = Math.min(1, maxW / img.width);
+          const maxW = 480, scale = Math.min(1, maxW / img.width);
           const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
+          canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           const optimized = canvas.toDataURL('image/png');
           const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
@@ -2035,11 +2332,18 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
     document.getElementById('tipoOperacion').addEventListener('change', (e) => {
       if (e.target.value === 'CABOTAJE') {
         document.getElementById('contrato').value = 'SPCC';
+        document.getElementById('f_tarifaSob').value = '20000';
         if (!document.getElementById('manifiesto').value) document.getElementById('manifiesto').value = 'cabotaje';
         if (!document.getElementById('puertoOrigen').value) document.getElementById('puertoOrigen').value = 'ILO - PERU';
       } else {
         document.getElementById('contrato').value = 'GLENCORE';
+        document.getElementById('f_tarifaSob').value = '30000';
       }
+      guardarTodo(false);
+    });
+    document.getElementById('contrato').addEventListener('change', (e) => {
+      if (e.target.value === 'GLENCORE') document.getElementById('f_tarifaSob').value = '30000';
+      if (e.target.value === 'SPCC') document.getElementById('f_tarifaSob').value = '20000';
       guardarTodo(false);
     });
 
@@ -2065,7 +2369,14 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         tk_receptor: '1.142', tk_enterrado: '1.642', tk_desgas: '9.751', tonBL: '20210.562',
         s_encuesta: '7', s_practico: 'SIN INCIDENTES', s_psvEstado: 'NORMAL', s_psvDetalle: '',
         s_inspEmerg: '2026-11-13', s_anphPersonal: '2027-03', s_anph5L: '2027-05',
-        s_incidente: 'NINGUNO', s_eventoOp: 'NINGUNO', s_notas: ''
+        s_incidente: 'NINGUNO', s_eventoOp: 'NINGUNO', s_notas: '',
+        f_tarifaSob: '30000', f_descuentoTipo: 'AMARRE_NOR', f_hrsPlanchaRef: '60',
+        f_remRec: 'Kenko', f_remCant: '2', f_remTar: '18900',
+        f_gavCant: '2', f_gavTar: '4450', f_pracRec: 'Pinto + lancha', f_pracCant: '2', f_pracTar: '4980',
+        f_sbIni: '2026-12-03T20:30', f_sbFin: '2026-12-07T03:00', f_sbRemDias: '1', f_sbPracDias: '1',
+        f_lanIni: '2026-12-04T01:24', f_lanFin: '2026-12-07T02:42', f_lanDias: '3', f_lanExc: '0',
+        f_despCant: '1', f_despTar: '6200', f_conCant: '1', f_conTar: '2832',
+        f_manIni: '2026-12-04T04:30', f_manFin: '2026-12-07T02:42', f_manTar: '94'
       };
       Object.entries(ex).forEach(([k, v]) => { const el = document.getElementById(k); if (el) el.value = v; });
 
@@ -2086,9 +2397,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         post3: { ini: '2026-12-07T17:57', fin: '2026-12-07T18:45', estado: 'REALIZADO' },
         post4: { ini: '2026-12-08T15:20', fin: '2026-12-08T16:05', estado: 'POR REALIZAR' }
       };
-      state.pruebas = [
-        { tramo: 'Manifold-camlock hasta receptor pig', presion: '7.0', resultado: 'SATISFACTORIA', ini: '2026-12-04T05:00', fin: '2026-12-04T07:12', obs: '' }
-      ];
+      state.pruebas = [{ tramo: 'Manifold-camlock hasta receptor pig', presion: '7.0', resultado: 'SATISFACTORIA', ini: '2026-12-04T05:00', fin: '2026-12-04T07:12', obs: '' }];
       state.paradas = [
         { motivo: 'Espera autorización Aduanas / B/L', tipo: 'PREVIA', imputablePct: '100', ini: '2026-12-04T08:18', fin: '2026-12-04T10:12' },
         { motivo: 'Parada por mal tiempo', tipo: 'DESCARGA', imputablePct: '50', ini: '2026-12-06T12:36', fin: '2026-12-06T14:30' }
@@ -2099,18 +2408,14 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
         '504': { iniTon: '1320.318', iniPct: '13.21', finTon: '9440.915', finPct: '97.97' }
       };
 
-      const acc = 'Reparación en mantenimiento anual de boyas y ganchos de amarre fecha tentativa 15/12/26';
+      const acc = 'Reparación en mantenimiento anual de boyas y ganchos fecha tentativa 15/12/26';
       const bAntes = createEmptyBoyaSet();
       bAntes.fecha = '2026-12-02'; bAntes.hora = '14:00-15:00 hrs';
       bAntes.supervisor = 'Yofre Díaz Guarderas'; bAntes.apoyo = 'Aníbal Rodríguez';
-      bAntes.boyas['1'].holgDer = '29'; bAntes.boyas['1'].holgIzq = '42'; bAntes.boyas['1'].criterios[9] = 'OBS';
-      bAntes.boyas['1'].obs = 'Gancho derecho presenta rigidez lateral, requiriendo tensión media. Liberación funciona correctamente.'; bAntes.boyas['1'].accion = acc;
-      bAntes.boyas['2'].holgDer = '16'; bAntes.boyas['2'].holgIzq = '20'; bAntes.boyas['2'].criterios[10] = 'OBS'; bAntes.boyas['2'].criterios[11] = 'OBS';
-      bAntes.boyas['2'].obs = 'Palanca de liberación izquierda y derecha presenta doblez, permite liberación correctamente.'; bAntes.boyas['2'].accion = acc;
-      bAntes.boyas['3'].holgDer = '11'; bAntes.boyas['3'].holgIzq = '19'; bAntes.boyas['3'].criterios[10] = 'OBS';
-      bAntes.boyas['3'].obs = 'Palanca de liberación izquierda presenta doblez, permite liberación correctamente.'; bAntes.boyas['3'].accion = acc;
-      bAntes.boyas['4'].holgDer = '6'; bAntes.boyas['4'].holgIzq = '15'; bAntes.boyas['4'].criterios[8] = 'OBS';
-      bAntes.boyas['4'].obs = 'Gancho izquierdo presenta alta rigidez lateral, requiriendo tensión elevada. Liberación correcta.'; bAntes.boyas['4'].accion = acc;
+      bAntes.boyas['1'].holgDer = '29'; bAntes.boyas['1'].holgIzq = '42'; bAntes.boyas['1'].criterios[9] = 'OBS'; bAntes.boyas['1'].obs = 'Gancho derecho presenta rigidez lateral, tensión media.'; bAntes.boyas['1'].accion = acc;
+      bAntes.boyas['2'].holgDer = '16'; bAntes.boyas['2'].holgIzq = '20'; bAntes.boyas['2'].criterios[10] = 'OBS'; bAntes.boyas['2'].criterios[11] = 'OBS'; bAntes.boyas['2'].obs = 'Palanca izq. y der. presentan doblez, operativas.'; bAntes.boyas['2'].accion = acc;
+      bAntes.boyas['3'].holgDer = '11'; bAntes.boyas['3'].holgIzq = '19'; bAntes.boyas['3'].criterios[10] = 'OBS'; bAntes.boyas['3'].obs = 'Palanca izquierda presenta doblez, operativa.'; bAntes.boyas['3'].accion = acc;
+      bAntes.boyas['4'].holgDer = '6'; bAntes.boyas['4'].holgIzq = '15'; bAntes.boyas['4'].criterios[8] = 'OBS'; bAntes.boyas['4'].obs = 'Gancho izquierdo presenta alta rigidez lateral.'; bAntes.boyas['4'].accion = acc;
 
       const bDesp = JSON.parse(JSON.stringify(bAntes));
       bDesp.fecha = '2026-12-08'; bDesp.hora = '09:30-11:00 hrs';
@@ -2119,7 +2424,6 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
       bDesp.boyas['2'].holgDer = '13'; bDesp.boyas['2'].holgIzq = '20';
       bDesp.boyas['3'].holgDer = '11'; bDesp.boyas['3'].holgIzq = '7';
       bDesp.boyas['4'].holgDer = '7'; bDesp.boyas['4'].holgIzq = '15';
-
       state.boyas = { ANTES: bAntes, DESPUES: bDesp };
       state.sapActivo = false;
 
@@ -2129,7 +2433,7 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
     }
 
     function exportarJSON() {
-      const data = localStorage.getItem(STORAGE_KEY) || '{}';
+      const data = JSON.stringify(window.getReportPayload(), null, 2);
       const blob = new Blob([data], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -2138,13 +2442,14 @@ Antonio Cáceres Falconí (Jefe de Operaciones Puerto)</textarea>
     }
 
     function limpiarDatos() {
-      if (!confirm('¿Limpiar todos los campos para una nueva operación? (El logo se mantiene)')) return;
+      if (!confirm('¿Limpiar todos los campos para una nueva operación? (El logo y el histórico APN se mantienen)')) return;
       localStorage.removeItem(STORAGE_KEY);
       location.reload();
     }
 
     cargarTodo();
   </script>
+  <script src="report-pdf.js"></script>
 </body>
 
 </html>
